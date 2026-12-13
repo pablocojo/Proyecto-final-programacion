@@ -1,3 +1,26 @@
+"""
+Proyecto final Service Rush - Programación UC3M
+Autores: (poned aquí vuestros nombres)
+
+Estaciones de la cocina: todas las casillas que no son suelo.
+
+Usamos herencia: la clase madre Estacion tiene lo que comparten todas
+(tipo, sprite, dibujar, accion y actualizar) y cada clase hija sobrescribe
+accion con lo que hace esa estación cuando un chef pulsa la tecla de
+acción delante de ella (polimorfismo).
+
+    Estacion
+    ├── Pared
+    ├── Cajon
+    ├── PilaPlatos
+    ├── Basura
+    ├── Entrega
+    ├── Superficie   (encimeras y superficies de paso)
+    ├── Tabla
+    └── Aparato
+        ├── Batidora
+        └── Sarten
+"""
 import constantes
 import pyxel
 from plato import Plato
@@ -5,8 +28,12 @@ from ingrediente import Ingrediente
 
 
 class Estacion:
-    """ Clase madre de todas las casillas que no son suelo """
+    """ Clase madre de todas las casillas que no son suelo. Tiene un tipo
+    (el código del mapa, por ejemplo "tabla" o "cajon_tomate") y un sprite
+    que depende de ese tipo. """
+
     def __init__(self, tipo: str):
+        """ :param tipo: el código de la casilla en MAPA_COCINA """
         self.tipo = tipo
 
     @property
@@ -24,9 +51,11 @@ class Estacion:
 
     @property
     def sprite(self) -> tuple:
+        """ Sprite de la casilla. Es de solo lectura: depende del tipo """
         return constantes.SPRITES_CASILLAS[self.tipo]
 
     def dibujar(self, x: int, y: int):
+        """ Dibuja la casilla en la posición (x, y) de la pantalla """
         pyxel.blt(x, y, *self.sprite)
     def dibujar_ingredientes(self, ingredientes: list, x: int, y: int):
         """ Pinta los cuatro primeros ingredientes de la lista en pequeño,
@@ -39,22 +68,29 @@ class Estacion:
             ingredientes[i].dibujar_mini(x + columna * 8, y + fila * 8)
     def accion(self, chef: "Chef"):
         """ Lo que pasa cuando un chef pulsa la tecla de acción delante.
-        Por defecto no hace nada; cada estación lo sobrescribe. """
+        Por defecto no hace nada; cada estación lo sobrescribe.
+        :param chef: el chef que ha pulsado la tecla """
         pass
+
     def actualizar(self):
-        """ Se llama en cada fotograma. Por defecto no hace nada """
+        """ Se llama en cada fotograma. Por defecto no hace nada; solo lo
+        sobrescriben las estaciones que necesitan contar tiempo (la tabla). """
         pass
 
 
 class Pared(Estacion):
-    """ Separa las zonas. No guarda nada ni hace nada. """
+    """ Separa las zonas en la barra central. No guarda nada ni hace nada,
+    así que no sobrescribe ningún método. """
     pass
 
 
 class Cajon(Estacion):
-    """ Fuente ilimitada de un ingrediente crudo """
+    """ Fuente ilimitada de un ingrediente crudo. Una sola clase sirve para
+    los cinco cajones: el ingrediente que da depende de su tipo. """
+
     @property
     def ingrediente(self) -> str:
+        """ Nombre del ingrediente que da este cajón (de solo lectura) """
         return constantes.INGREDIENTE_DE_CAJON[self.tipo]
 
     def accion(self, chef: "Chef"):
@@ -94,8 +130,11 @@ class PilaPlatos(Estacion):
     #     pyxel.text(x + 17 - ancho, y + 10, texto, constantes.COLOR_TEXTO)
 
 class Basura(Estacion):
-    """ Vacía el plato del chef; el plato se queda en sus manos """
+    """ Cubo de basura, compartido por los dos chefs. """
+
     def accion(self, chef: "Chef"):
+        """ Vacía el plato del chef. El plato no se destruye: se queda
+        vacío en sus manos """
         if chef.plato is not None:
             chef.plato.vaciar()
 
@@ -131,7 +170,10 @@ class Entrega(Estacion):
 
 
 class Superficie(Estacion):
-    """ Encimera libre o superficie de paso. Puede guardar un plato. """
+    """ Encimera libre o superficie de paso de la barra central. Puede
+    guardar un plato. Las superficies de paso son la forma de pasar platos
+    de una zona a otra. """
+
     def __init__(self, tipo: str):
         super().__init__(tipo)
         self.__contenido = None          # None o un Plato
@@ -179,7 +221,9 @@ class Superficie(Estacion):
 
 class Tabla(Estacion):
     """ Tabla de cortar. Guarda ingredientes y, pasado TIEMPO_CORTAR,
-    corta los que se pueden cortar. El chef queda bloqueado mientras. """
+    corta los que se pueden cortar (el huevo no se corta). Mientras corta,
+    el chef queda bloqueado y no puede moverse ni actuar. """
+
     def __init__(self, tipo: str):
         super().__init__(tipo)
         self.__contenido = []            # lista de ingredientes
@@ -207,6 +251,8 @@ class Tabla(Estacion):
             for ingrediente in self.__contenido:
                 if ingrediente.se_puede_cortar:
                     hay_que_cortar = True
+            # Si hay algo que cortar, empieza la cuenta atrás y se bloquea
+            # al chef el mismo tiempo
             if hay_que_cortar:
                 self.__tiempo_restante = constantes.TIEMPO_CORTAR
                 chef.bloqueo = constantes.TIEMPO_CORTAR
@@ -228,6 +274,8 @@ class Tabla(Estacion):
                     ingrediente.cortar()
 
     def dibujar(self, x: int, y: int):
+        """ Dibuja la tabla, el último ingrediente que hay encima (más
+        pequeño) y, mientras corta, una barra que indica cuánto falta """
         super().dibujar(x, y)
         self.dibujar_ingredientes(self.__contenido, x, y)
         # Barra de progreso mientras corta. Va arriba porque la mitad de
@@ -267,10 +315,14 @@ class Aparato(Estacion):
         return None
 
     def procesar(self, ingredientes: list):
-        """ Lo que hace el aparato si no es una receta. Lo sobrescriben las hijas """
+        """ Lo que hace el aparato si los ingredientes no son una receta.
+        Aquí no hace nada: lo sobrescriben Batidora y Sarten. """
         pass
 
     def accion(self, chef: "Chef"):
+        """ Con un plato con ingredientes y el aparato vacío, los mete y
+        forma la receta o los procesa. Con un plato vacío, saca lo que haya
+        dentro (la preparación o los ingredientes procesados). """
         if chef.plato is None:
             return
         vacio_aparato = len(self.__contenido) == 0 and self.__preparacion is None
@@ -283,6 +335,7 @@ class Aparato(Estacion):
                 self.__preparacion = receta
                 pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_PREPARACION_LISTA)
             else:
+                # Polimorfismo: se ejecuta el procesar de Batidora o de Sarten
                 self.procesar(ingredientes)
                 self.__contenido = ingredientes
 
@@ -297,6 +350,7 @@ class Aparato(Estacion):
                 self.__contenido = []
 
     def dibujar(self, x: int, y: int):
+        """ Dibuja el aparato y, encima y más pequeño, lo que tiene dentro """
         super().dibujar(x, y)
         if self.__preparacion is not None:
             sprite = constantes.SPRITE_PLATO_DE_RECETA[self.__preparacion]
@@ -306,16 +360,22 @@ class Aparato(Estacion):
     
 
 class Batidora(Aparato):
-    """ Si no es una receta, tritura los ingredientes """
+    """ Batidora (zona de arriba). Hace el gazpacho. Si los ingredientes no
+    son una receta, los tritura. """
+
     def procesar(self, ingredientes: list):
+        """ Tritura todos los ingredientes y suena la batidora """
         for ingrediente in ingredientes:
             ingrediente.corte = constantes.TRITURADO
         pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_BATIDORA)
 
 
 class Sarten(Aparato):
-    """ Si no es una receta, cocina los ingredientes """
+    """ Sartén (zona de abajo). Hace la tortilla y los huevos rotos. Si los
+    ingredientes no son una receta, los cocina. """
+
     def procesar(self, ingredientes: list):
+        """ Cocina todos los ingredientes y suena la sartén """
         for ingrediente in ingredientes:
             ingrediente.coccion = constantes.COCINADO
         pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_SARTEN)
