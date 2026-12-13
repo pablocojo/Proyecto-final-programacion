@@ -274,8 +274,8 @@ class Tabla(Estacion):
                     ingrediente.cortar()
 
     def dibujar(self, x: int, y: int):
-        """ Dibuja la tabla, el último ingrediente que hay encima (más
-        pequeño) y, mientras corta, una barra que indica cuánto falta """
+        """ Dibuja la tabla, los ingredientes que hay encima (hasta cuatro,
+        en pequeño) y, mientras corta, una barra que indica cuánto falta """
         super().dibujar(x, y)
         self.dibujar_ingredientes(self.__contenido, x, y)
         # Barra de progreso mientras corta. Va arriba porque la mitad de
