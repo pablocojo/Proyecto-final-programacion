@@ -65,31 +65,33 @@ class Cajon(Estacion):
 
 
 class PilaPlatos(Estacion):
-    """ Pila de platos limitada: da como mucho MAX_PLATOS platos vacíos.
-    La cocina se crea de nuevo en cada nivel, así que la pila vuelve a
-    estar llena al empezar cada servicio. """
-    def __init__(self, tipo: str):
-        super().__init__(tipo)
-        self.__platos_restantes = constantes.MAX_PLATOS
+    """ Fuente ilimitada de platos vacíos.
+    La versión con platos limitados (MAX_PLATOS por nivel) está comentada:
+    sin el ciclo de platos, los platos entregados no vuelven y a partir del
+    nivel 6 habría más pedidos que platos. """
+    # def __init__(self, tipo: str):
+    #     super().__init__(tipo)
+    #     self.__platos_restantes = constantes.MAX_PLATOS
 
-    @property
-    def platos_restantes(self) -> int:
-        return self.__platos_restantes
+    # @property
+    # def platos_restantes(self) -> int:
+    #     return self.__platos_restantes
 
     def accion(self, chef: "Chef"):
-        # solo da plato si el chef tiene las manos vacías y quedan platos
-        if chef.plato is None and self.__platos_restantes > 0:
+        # da un plato si el chef tiene las manos vacías
+        # (versión limitada: if chef.plato is None and self.__platos_restantes > 0:)
+        if chef.plato is None:
             chef.plato = Plato()
-            self.__platos_restantes = self.__platos_restantes - 1
+            # self.__platos_restantes = self.__platos_restantes - 1
 
-    def dibujar(self, x: int, y: int):
-        super().dibujar(x, y)
-        # Número de platos que quedan, en la esquina de abajo a la derecha
-        # sobre un recuadro oscuro: en blanco sobre los platos no se lee
-        texto = str(self.__platos_restantes)
-        ancho = len(texto) * 4 + 1           # cada carácter mide 4 px
-        pyxel.rect(x + 16 - ancho, y + 9, ancho, 7, constantes.COLOR_FONDO_COMANDAS)
-        pyxel.text(x + 17 - ancho, y + 10, texto, constantes.COLOR_TEXTO)
+    # def dibujar(self, x: int, y: int):
+    #     super().dibujar(x, y)
+    #     # Número de platos que quedan, en la esquina de abajo a la derecha
+    #     # sobre un recuadro oscuro: en blanco sobre los platos no se lee
+    #     texto = str(self.__platos_restantes)
+    #     ancho = len(texto) * 4 + 1           # cada carácter mide 4 px
+    #     pyxel.rect(x + 16 - ancho, y + 9, ancho, 7, constantes.COLOR_FONDO_COMANDAS)
+    #     pyxel.text(x + 17 - ancho, y + 10, texto, constantes.COLOR_TEXTO)
 
 class Basura(Estacion):
     """ Vacía el plato del chef; el plato se queda en sus manos """

@@ -340,4 +340,5 @@ CANAL_EFECTOS = 3
 
 TIEMPO_CORTAR = 2 * FPS          # fotogramas que el chef queda bloqueado al cortar    
 
-MAX_PLATOS = 8                  # platos que da la pila en cada servicio
+# Solo para la versión de la pila con platos limitados (comentada en estacion.py)
+# MAX_PLATOS = 8                  # platos que da la pila en cada servicio
