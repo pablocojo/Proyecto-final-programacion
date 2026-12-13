@@ -41,6 +41,9 @@ class Estacion:
         """ Lo que pasa cuando un chef pulsa la tecla de acción delante.
         Por defecto no hace nada; cada estación lo sobrescribe. """
         pass
+    def actualizar(self):
+        """ Se llama en cada fotograma. Por defecto no hace nada """
+        pass
 
 
 class Pared(Estacion):
@@ -62,11 +65,31 @@ class Cajon(Estacion):
 
 
 class PilaPlatos(Estacion):
-    """ Fuente ilimitada de platos vacíos """
-    def accion(self, chef: "Chef"):
-        if chef.plato is None:
-            chef.plato = Plato()
+    """ Pila de platos limitada: da como mucho MAX_PLATOS platos vacíos.
+    La cocina se crea de nuevo en cada nivel, así que la pila vuelve a
+    estar llena al empezar cada servicio. """
+    def __init__(self, tipo: str):
+        super().__init__(tipo)
+        self.__platos_restantes = constantes.MAX_PLATOS
 
+    @property
+    def platos_restantes(self) -> int:
+        return self.__platos_restantes
+
+    def accion(self, chef: "Chef"):
+        # solo da plato si el chef tiene las manos vacías y quedan platos
+        if chef.plato is None and self.__platos_restantes > 0:
+            chef.plato = Plato()
+            self.__platos_restantes = self.__platos_restantes - 1
+
+    def dibujar(self, x: int, y: int):
+        super().dibujar(x, y)
+        # Número de platos que quedan, en la esquina de abajo a la derecha
+        # sobre un recuadro oscuro: en blanco sobre los platos no se lee
+        texto = str(self.__platos_restantes)
+        ancho = len(texto) * 4 + 1           # cada carácter mide 4 px
+        pyxel.rect(x + 16 - ancho, y + 9, ancho, 7, constantes.COLOR_FONDO_COMANDAS)
+        pyxel.text(x + 17 - ancho, y + 10, texto, constantes.COLOR_TEXTO)
 
 class Basura(Estacion):
     """ Vacía el plato del chef; el plato se queda en sus manos """
@@ -98,7 +121,10 @@ class Entrega(Estacion):
         y cuenta como fallo). Después el plato desaparece. """
         if chef.plato is None or chef.plato.vacio:
             return
-        self.__tablero.entregar(chef.plato.preparacion)
+        if self.__tablero.entregar(chef.plato.preparacion):
+            pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_PEDIDO_SERVIDO)
+        else:
+            pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_PEDIDO_PERDIDO)
         chef.plato = None
 
 
@@ -150,35 +176,64 @@ class Superficie(Estacion):
 
 
 class Tabla(Estacion):
-    """ Tabla de cortar. Guarda ingredientes y corta los que se pueden cortar. """
+    """ Tabla de cortar. Guarda ingredientes y, pasado TIEMPO_CORTAR,
+    corta los que se pueden cortar. El chef queda bloqueado mientras. """
     def __init__(self, tipo: str):
         super().__init__(tipo)
         self.__contenido = []            # lista de ingredientes
+        self.__tiempo_restante = 0       # fotogramas que faltan para cortar
 
     @property
     def contenido(self) -> list:
         """ Los ingredientes que hay en la tabla """
         return self.__contenido
 
+    @property
+    def tiempo_restante(self) -> int:
+        """ Fotogramas que faltan para terminar de cortar (0 si no corta) """
+        return self.__tiempo_restante
+
     def accion(self, chef: "Chef"):
-        if chef.plato is None:
+        if chef.plato is None or self.__tiempo_restante > 0:
             return
-        if (not chef.plato.vacio and chef.plato.preparacion is None and len(self.__contenido) == 0):
-            # dejar los ingredientes y cortar los que se puedan.
-            # La regla de qué se puede cortar vive en Ingrediente.cortar()
-            for ingrediente in chef.plato.vaciar():
-                ingrediente.cortar()
-                self.__contenido.append(ingrediente)
+        if (not chef.plato.vacio and chef.plato.preparacion is None
+                and len(self.__contenido) == 0):
+            # dejar los ingredientes; si hay algo que cortar, empieza a
+            # cortar y el chef se queda bloqueado mientras tanto
+            self.__contenido = chef.plato.vaciar()
+            hay_que_cortar = False
+            for ingrediente in self.__contenido:
+                if ingrediente.se_puede_cortar:
+                    hay_que_cortar = True
+            if hay_que_cortar:
+                self.__tiempo_restante = constantes.TIEMPO_CORTAR
+                chef.bloqueo = constantes.TIEMPO_CORTAR
+                pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_CORTAR)
+
         elif chef.plato.vacio and len(self.__contenido) > 0:
             # recoger lo cortado con el plato vacío
             for ingrediente in self.__contenido:
                 chef.plato.anadir(ingrediente)
             self.__contenido = []
 
+    def actualizar(self):
+        """ Cada fotograma descuenta el tiempo; al llegar a 0, corta.
+        La regla de qué se puede cortar vive en Ingrediente.cortar() """
+        if self.__tiempo_restante > 0:
+            self.__tiempo_restante = self.__tiempo_restante - 1
+            if self.__tiempo_restante == 0:
+                for ingrediente in self.__contenido:
+                    ingrediente.cortar()
+
     def dibujar(self, x: int, y: int):
         super().dibujar(x, y)
         self.dibujar_ingredientes(self.__contenido, x, y)
-
+        # Barra de progreso mientras corta. Va arriba porque la mitad de
+        # abajo la tapa el plato de la chef, que está delante bloqueada
+        if self.__tiempo_restante > 0:
+            hecho = 14 * (constantes.TIEMPO_CORTAR - self.__tiempo_restante) // constantes.TIEMPO_CORTAR
+            pyxel.rect(x + 1, y + 1, 14, 2, 0)
+            pyxel.rect(x + 1, y + 1, hecho, 2, 11)
 class Aparato(Estacion):
     """ Batidora o sartén. Convierte un conjunto de ingredientes en una
     preparación si forman una receta de este aparato. Si no, los procesa
@@ -224,6 +279,7 @@ class Aparato(Estacion):
             receta = self.buscar_receta(ingredientes)
             if receta is not None:
                 self.__preparacion = receta
+                pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_PREPARACION_LISTA)
             else:
                 self.procesar(ingredientes)
                 self.__contenido = ingredientes
@@ -252,6 +308,7 @@ class Batidora(Aparato):
     def procesar(self, ingredientes: list):
         for ingrediente in ingredientes:
             ingrediente.corte = constantes.TRITURADO
+        pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_BATIDORA)
 
 
 class Sarten(Aparato):
@@ -259,4 +316,4 @@ class Sarten(Aparato):
     def procesar(self, ingredientes: list):
         for ingrediente in ingredientes:
             ingrediente.coccion = constantes.COCINADO
-        
+        pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_SARTEN)

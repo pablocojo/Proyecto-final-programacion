@@ -112,3 +112,12 @@ class Cocina:
         else:
             # Fregadero y retorno (ciclo de platos, opcional): de momento es una estación que no hace nada
             return Estacion(codigo)    
+
+    def actualizar(self):
+        """ Se llama en cada fotograma: actualiza todas las estaciones """
+        for fila in self.__cuadricula:
+            for estacion in fila:
+                if estacion is not None:
+                    estacion.actualizar()
+
+

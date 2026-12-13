@@ -77,6 +77,7 @@ class TableroComandas:
                 self.__lista_pedidos.remove(pedido)
                 self.__restar_puntos(pedido.receta.penalizacion)
                 self.__fallos = self.__fallos + 1
+                pyxel.play(constantes.CANAL_EFECTOS, constantes.SONIDO_PEDIDO_PERDIDO)
 
             
     def iniciar_servicio(self, nivel: int): 

@@ -4,7 +4,7 @@ import pyxel
 from chef import Chef
 # Importando la clase Ingrediente
 from tablero_comandas import TableroComandas
-
+from sonidos import cargar_sonidos
 from cocina import Cocina
 from receta import Receta
 import constantes
@@ -39,12 +39,12 @@ class Juego:
         
        
         
-        pyxel.init(self.width, self.height, title="Demo de juego Pyxel",
-                   display_scale=4)
+        pyxel.init(self.width, self.height, title=constantes.TITULO, display_scale=constantes.ESCALA_PANTALLA)
         # Cargando el archivo pyxres con las imágenes
-        pyxel.load("assets/practica_service_rush.pyxres")
-        # Ejecutando el juego, esto llamará a los métodos update y draw en
-        # cada frame, ver la API para más
+        pyxel.load(constantes.FICHERO_RECURSOS)
+        # Los sonidos se definen después de load, porque load los reemplaza
+        cargar_sonidos()
+        # Ejecutando el juego: llama a update y draw en cada fotograma
         pyxel.run(self.update, self.draw)
 
     # Propiedades y setters
@@ -105,6 +105,9 @@ class Juego:
         juego (cada frame). Aquí hay que poner todo el código que debe
         ejecutarse en cada frame. Ahora contiene la lógica para salir del
         programa si se pulsa la tecla Q y para mover a los chefs."""
+        self.chef1.actualizar()
+        self.chef2.actualizar() # Se llama en cada fotograma: descuenta el tiempo de bloqueo 
+        self.cocina.actualizar()
         # Para salir del juego
         if pyxel.btn(pyxel.KEY_Q):
             pyxel.quit()

@@ -39,6 +39,12 @@ class Ingrediente:
         else:
             #Crudo, y entero o cortado depende de la pareja (nombre, corte)
             return SPRITE_DE_INGREDIENTE_Y_CORTE[(self.nombre, self.corte)]
+    @property
+    def se_puede_cortar(self) -> bool:
+        """ True si la tabla lo cambiaría: tiene que ser de los que se
+        cortan, estar entero y estar crudo """
+        return (self.nombre in INGREDIENTES_A_CORTAR and self.corte == ENTERO
+                and self.coccion == CRUDO)    
 
     @property
     def corte(self) -> str:
@@ -83,6 +89,5 @@ class Ingrediente:
         """corta el ingrediente solo si se puede: tiene que ser de los que
         se cortan, estar entero y estar crudo. Si no, no hace nada: el huevo,
         lo triturado y lo cocinado se quedan como están. """
-        if (self.nombre in INGREDIENTES_A_CORTAR and self.corte == ENTERO
-                and self.coccion == CRUDO):
+        if self.se_puede_cortar:
             self.corte = CORTADO
