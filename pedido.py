@@ -44,22 +44,24 @@ class Pedido:
         """Pinta la comanda en su hueco, que empieza en la x indicada.
         """
         ##Borde del hueco
-        pyxel.rectb(x, 0, constantes.ANCHO_COMANDA,
-                    constantes.ALTO_TABLERO_COMANDAS,
-                    constantes.COLOR_BORDE_COMANDAS)
-        ##Icono del plato terminado (16 x 16), centrado en vertical
-        sprite_plato = constantes.SPRITE_PLATO_DE_RECETA[self.__receta["nombre"]]
-        pyxel.blt(x + 2, 8, *sprite_plato, constantes.COLOR_TRANSPARENTE)
+        pyxel.rectb(x, 0, constantes.ANCHO_COMANDA,constantes.ALTO_TABLERO_COMANDAS,constantes.COLOR_BORDE_COMANDAS)
+        
+       
         
         ##Ingredientes: un dibujito de 8x8 por ingrediente
-        x_icono = x + 20
+        x_icono = x + 2
         for ingrediente in self.__receta["ingredientes"]:
-            nombre = ingrediente[0]        # cada ingrediente es (nombre, estado)
-            sprite_mini = constantes.SPRITE_MINI_DE_INGREDIENTE[nombre]
-            pyxel.blt(x_icono, 6, *sprite_mini, constantes.COLOR_TRANSPARENTE)
-            x_icono = x_icono + 9
+            sprite_mini = constantes.SPRITE_MINI_DE_INGREDIENTE_Y_CORTE[ingrediente]
+            pyxel.blt(x_icono, 3, *sprite_mini, constantes.COLOR_TRANSPARENTE)
+            x_icono = x_icono + 9          # 8 px del icono + 1 de separación
        
-       
+        ## Al salir del bucle, x_icono está justo detrás del último ingrediente Y vale igual con 2 que con 3, flecha y luego aparato
+        pyxel.blt(x_icono, 3, *constantes.SPRITE_MINI_FLECHA,constantes.COLOR_TRANSPARENTE)
+        x_icono = x_icono + 9
+        sprite_aparato = constantes.SPRITE_MINI_DE_APARATO[self.__receta["aparato"]]
+        pyxel.blt(x_icono, 3, *sprite_aparato, constantes.COLOR_TRANSPARENTE)
+        sprite_plato = constantes.SPRITE_PLATO_DE_RECETA[self.__receta["nombre"]]
+        pyxel.blt(x + 2, 13, *sprite_plato, constantes.COLOR_TRANSPARENTE)
         #Tiempo restante
         segundos_totales = self.__tiempo_restante // constantes.FPS
         minutos = segundos_totales // 60
