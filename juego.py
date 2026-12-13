@@ -3,6 +3,7 @@ import pyxel
 # Importando la clase Chef para poder usarla en la clase Tablero
 from chef import Chef
 # Importando la clase Ingrediente
+from tablero_comandas import TableroComandas
 
 from cocina import Cocina
 import constantes
@@ -21,12 +22,16 @@ class Juego:
         # El tablero contendrá dos Chefs
         self.chef1 = Chef(constantes.X_CHEF1_INICIAL, constantes.Y_CHEF1_INICIAL, 1)
         self.chef2 = Chef(constantes.X_CHEF2_INICIAL,constantes.Y_CHEF2_INICIAL,2)
-        
+        self.__nivel=1
         # En este init también necesitamos inicializar pyxel
         # Esta instrucción se usa para inicializar pyxel, ver la API para más
         # parámetros
         
         self.__cocina=Cocina()
+        self.__tablero_comandas=TableroComandas(self.__nivel)
+        self.__estado = constantes.ESTADO_JUGANDO
+        
+       
         
         pyxel.init(self.width, self.height, title="Demo de juego Pyxel",
                    display_scale=4)
@@ -37,6 +42,16 @@ class Juego:
         pyxel.run(self.update, self.draw)
 
     # Propiedades y setters
+    @property
+    def nivel(self)->int:
+        return self.__nivel
+    @property
+    def tablero_comandas(self) -> TableroComandas:
+        return self.__tablero_comandas
+
+    @property
+    def estado(self) -> str:
+        return self.__estado
     @property
     def width(self) -> int:
         return self.__width
@@ -67,6 +82,7 @@ class Juego:
         else:
             self.__height = height
 
+        
     def update(self):
         """ Este es el método de pyxel que se ejecuta en cada iteración del
         juego (cada frame). Aquí hay que poner todo el código que debe
@@ -75,6 +91,14 @@ class Juego:
         # Para salir del juego
         if pyxel.btn(pyxel.KEY_Q):
             pyxel.quit()
+        
+        #si el servicio esta acabado o en Game over el juego está parado
+        if self.__estado == constantes.ESTADO_FIN_SERVICIO:
+            if pyxel.btnp(pyxel.KEY_SPACE):
+                self.__siguiente_nivel()
+            return
+        if self.__estado == constantes.ESTADO_GAME_OVER:
+            return
         # Para mover al chef2
         if pyxel.btn(pyxel.KEY_LEFT):
             self.chef2.mover("izquierda", self.cocina)
@@ -94,7 +118,16 @@ class Juego:
             self.chef1.mover('arriba', self.cocina)
         if pyxel.btn(pyxel.KEY_S):
             self.chef1.mover('abajo', self.cocina)
+
+        self.__tablero_comandas.actualizar()
         
+        
+        #final de la partida o de un servicio
+        if self.__tablero_comandas.fallos>= constantes.MAX_FALLOS:
+            self.__estado = constantes.ESTADO_GAME_OVER
+        elif self.__tablero_comandas.tiempo_restante == 0:
+            self.__estado = constantes.ESTADO_FIN_SERVICIO
+       
 
     def draw(self):
         """Este es el método de pyxel que se ejecuta en cada iteración del
@@ -104,10 +137,37 @@ class Juego:
         # Borrando la pantalla anterior
         pyxel.cls(0)
         
+        
         self.cocina.dibujar()
+        self.tablero_comandas.dibujar()
         # Dibujando al chef.
         # Los parámetros de pyxel.blt son (x, y, tupla_sprite)
         # El * se usa para desempaquetar la tupla del sprite
         pyxel.blt(self.chef1.x, self.chef1.y, *self.chef1.imagen, constantes.COLOR_TRANSPARENTE)
         pyxel.blt(self.chef2.x, self.chef2.y, *self.chef2.imagen, constantes.COLOR_TRANSPARENTE)
+
+        
+        ###los mensajes de final, que se verán en la parte de arriba de la cocina
+        if self.__estado == constantes.ESTADO_GAME_OVER:
+            self.__dibujar_mensaje("GAME OVER",f"Puntos: {self.tablero_comandas.puntuacion}","Q para salir")
+        
+        elif self.__estado == constantes.ESTADO_FIN_SERVICIO:
+            self.__dibujar_mensaje(f"Fin del nivel {self.__nivel}",f"Puntos: {self.tablero_comandas.puntuacion}", "ESPACIO: siguiente")
+    
+    
+    def __siguiente_nivel(self):
+        """sube nivel y se reinicia el servicio. La puntuación y los fallos los guarda el tablero, luego no cambian ni se reinician."""
+        self.__nivel = self.__nivel + 1
+        self.__tablero_comandas.iniciar_servicio(self.__nivel)
+        self.__estado = constantes.ESTADO_JUGANDO   
+    
+    def __dibujar_mensaje(self, linea1: str, linea2: str, linea3: str):
+        """este metodo solo piinta un recuadro con tres líneas bien colocadas para mostrar de forma adecuada los mensajes de final"""
+        pyxel.rect(40, 80, 112, 36, 0)
+        pyxel.rectb(40, 80, 112, 36, constantes.COLOR_TEXTO)
+        lineas = (linea1, linea2, linea3)
+        for line in range(len(lineas)):
+            # Cada carácter de pyxel mide 4 px de ancho
+            x = (self.width - len(lineas[line]) * 4) // 2
+            pyxel.text(x, 86 + line * 9, lineas[line], constantes.COLOR_TEXTO)   
         

@@ -168,10 +168,18 @@ PUNTUACION_MINIMA = 0
 
 # TABLERO DE COMANDAS (posiciones dentro de la franja de arriba)
 
-ANCHO_COMANDA = None            # ancho de cada hueco de comanda
-X_MARCADOR = None               # x donde empieza la zona de puntuación, fallos y reloj
-COLOR_FONDO_COMANDAS = None
-COLOR_TEXTO = None
+ANCHO_COMANDA = 48              # ancho de cada hueco de comanda (3 x 48 = 144)
+X_MARCADOR = MAX_PEDIDOS_ESPERA * ANCHO_COMANDA   # 144: empieza el marcador
+COLOR_FONDO_COMANDAS = 1        # azul oscuro
+COLOR_BORDE_COMANDAS = 5        # gris azulado
+COLOR_TEXTO = 7                 # blanco
+COLOR_TEXTO_URGENTE = 8         # rojo (pedido a punto de caducar)
+SEGUNDOS_URGENTE = 10           # a partir de aquí el tiempo de la comanda sale en rojo
+
+# Estados de la partida (Sprint 4)
+ESTADO_JUGANDO = "jugando"
+ESTADO_FIN_SERVICIO = "fin_servicio"
+ESTADO_GAME_OVER = "game_over"
 
 
 
@@ -258,3 +266,21 @@ SPRITE_MINI_HUEVO = (0, 32, 112, 8, 8)
 SPRITE_ICONO_FALLO = (0, 40, 112, 8, 8)
 SPRITE_ICONO_RELOJ = (0, 48, 112, 8, 8)
 SPRITE_ICONO_PUNTOS = (0, 64, 112, 8, 8)
+
+
+
+# Receta -> sprite del plato terminado
+SPRITE_PLATO_DE_RECETA = {
+    GAZPACHO: SPRITE_PLATO_GAZPACHO,
+    TORTILLA: SPRITE_PLATO_TORTILLA,
+    HUEVOS_ROTOS: SPRITE_PLATO_HUEVOS_ROTOS,
+}
+
+# Ingrediente -> mini icono de 8 x 8 para las comandas
+SPRITE_MINI_DE_INGREDIENTE = {
+    TOMATE: SPRITE_MINI_TOMATE,
+    CEBOLLA: SPRITE_MINI_CEBOLLA,
+    PATATA: SPRITE_MINI_PATATA,
+    CHORIZO: SPRITE_MINI_CHORIZO,
+    HUEVO: SPRITE_MINI_HUEVO,
+}
