@@ -94,6 +94,12 @@ class Juego:
             self.chef1.mover('arriba', self.cocina)
         if pyxel.btn(pyxel.KEY_S):
             self.chef1.mover('abajo', self.cocina)
+
+        # Tecla de acción (solo una vez por pulsación)
+        if pyxel.btnp(pyxel.KEY_LSHIFT):
+            self.chef1.accion(self.cocina)
+        if pyxel.btnp(pyxel.KEY_RSHIFT):
+            self.chef2.accion(self.cocina)
         
 
     def draw(self):
@@ -110,4 +116,11 @@ class Juego:
         # El * se usa para desempaquetar la tupla del sprite
         pyxel.blt(self.chef1.x, self.chef1.y, *self.chef1.imagen, constantes.COLOR_TRANSPARENTE)
         pyxel.blt(self.chef2.x, self.chef2.y, *self.chef2.imagen, constantes.COLOR_TRANSPARENTE)
+
+        if self.chef1.plato is not None:
+            self.chef1.plato.dibujar(self.chef1.x, self.chef1.y - 8)
+
+        if self.chef2.plato is not None:
+            self.chef2.plato.dibujar(self.chef2.x, self.chef2.y - 8)
+            
         
