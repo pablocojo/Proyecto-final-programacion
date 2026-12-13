@@ -2,10 +2,10 @@ from constantes import RECETAS,RECETA_GAZPACHO,RECETA_TORTILLA,RECETA_HUEVOS_ROT
 import constantes
 import pyxel
 class Pedido: 
-    def __init__(self,receta:dict):
-        
-        self.__receta= receta
-        self.__tiempo_restante=receta["tiempo_limite"]
+    def __init__(self, receta: dict):
+        self.receta = receta                              # pasa por el setter
+        self.tiempo_restante = self.receta["tiempo_limite"]
+
    
     @property
     def receta(self)->dict:
@@ -26,13 +26,14 @@ class Pedido:
             raise ValueError("tiempo restante no puede ser negativo")
         else:
             self.__tiempo_restante = tiempo
-    @receta.setter    
-    def receta(self,receta):
+    @receta.setter
+    def receta(self, receta):
         for rec in RECETAS:
             if receta == rec["nombre"] or receta == rec:
-                self.__receta = rec               
-            else:
-                raise ValueError(f"Receta desconocida: {receta}")
+                self.__receta = rec
+                return                  # encontrada: salimos del método
+        # si el bucle termina sin encontrarla, no es válida
+        raise ValueError(f"Receta desconocida: {receta}")
             
     def actualizar(self):
         """Resta un fotograma a la cuenta atrás sin bajar de 0."""

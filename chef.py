@@ -1,31 +1,53 @@
 """
-Autor: Angel Garcia Olaya. PLG. UC3M
-Desde: 2026-10-21
-Versión: 1.2
+Proyecto final Service Rush - Programación UC3M
+Autores: (poned aquí vuestros nombres)
+
+Clase Chef: cada uno de los dos cocineros del juego.
 """
-from constantes import DIRECCIONES,SPRITE_CHEF1, SPRITE_CHEF1_ARRIBA, SPRITE_CHEF1_IZQUIERDA, SPRITE_CHEF1_DERECHA, SPRITE_CHEF2, SPRITE_CHEF2_ARRIBA, SPRITE_CHEF2_IZQUIERDA, SPRITE_CHEF2_DERECHA
+from constantes import (DIRECCIONES, SPRITE_CHEF1, SPRITE_CHEF1_ARRIBA,
+                        SPRITE_CHEF1_IZQUIERDA, SPRITE_CHEF1_DERECHA,
+                        SPRITE_CHEF2, SPRITE_CHEF2_ARRIBA,
+                        SPRITE_CHEF2_IZQUIERDA, SPRITE_CHEF2_DERECHA)
 from plato import Plato
 
+
 class Chef:
-    """ Una versión de la clase Chef para el proyecto final.
-    Contiene propiedades, setters, un método mover.
-    El sprite del chef es un atributo de solo lectura que depende de su
-    posición, que es un atributo privado. """
-    def __init__(self, x: int, y: int, numero: int ):
-        """ Método init de la clase
-        :param x: la x del chef
-        :param y: la y del chef
-        :param pos: la posición del chef: ("arriba", "abajo")
+    """ Un cocinero del juego. Hay dos: la Chef 1 (zona de arriba, teclas
+    W A S D y Mayús izquierda) y el Chef 2 (zona de abajo, flechas y Mayús
+    derecha).
+
+    Atributos:
+    - x, y: posición en píxeles de la esquina superior izquierda del sprite
+    - numero: 1 o 2, para saber qué sprites usar
+    - direccion: hacia dónde mira ("arriba", "abajo", "izquierda", "derecha")
+    - plato: None si tiene las manos vacías, o el Plato que lleva
+    - bloqueo: fotogramas que le quedan sin poder moverse ni actuar
+      (se usa mientras corta en la tabla)
+
+    La imagen es un atributo de solo lectura: se calcula a partir del
+    número del chef y de su dirección. """
+
+    def __init__(self, x: int, y: int, numero: int):
+        """ Crea un chef en una posición.
+        param x: la x inicial del chef, en píxeles
+        param y: la y inicial del chef, en píxeles
+        param numero: el número del chef (1 o 2)
         """
         self.x = x
         self.y = y
         self.numero = numero
-        self.direccion = 'abajo'
-        # Al principio no tiene plato y no está actuando
+        # Al empezar mira hacia abajo (es el sprite SPRITE_CHEF1 / SPRITE_CHEF2)
+        self.direccion = "abajo"
+        # Al principio no lleva plato y no está bloqueado
         self.plato = None
+        self.bloqueo = 0
 
+   
+    # Properties y setters
     @property
     def imagen(self) -> tuple:
+        """ Sprite del chef según su número y la dirección hacia la que
+        mira. Es de solo lectura: no se guarda, se calcula cada vez. """
         if self.numero == 1:
             sprites = {
                 "abajo": SPRITE_CHEF1,
@@ -38,7 +60,7 @@ class Chef:
                 "abajo": SPRITE_CHEF2,
                 "arriba": SPRITE_CHEF2_ARRIBA,
                 "izquierda": SPRITE_CHEF2_IZQUIERDA,
-                "derecha": SPRITE_CHEF2_DERECHA              
+                "derecha": SPRITE_CHEF2_DERECHA
             }
         return sprites[self.direccion]
 
@@ -51,23 +73,13 @@ class Chef:
         if not isinstance(direccion, str):
             raise TypeError('La dirección debe ir en formato de cadena de texto.')
         elif direccion not in DIRECCIONES:
-            raise ValueError('La dirección debe ser arriba, abajo, derecha o izqueirda.')
+            raise ValueError('La dirección debe ser arriba, abajo, derecha o izquierda.')
         else:
-            self.__direccion = direccion 
+            self.__direccion = direccion
 
     @property
     def x(self) -> int:
         return self.__x
-
-    @property
-    def y(self) -> int:
-        return self.__y
-
-    @property
-    def numero(self) -> int:
-        return self.__numero
-
-    
 
     @x.setter
     def x(self, x: int):
@@ -78,6 +90,10 @@ class Chef:
         else:
             self.__x = x
 
+    @property
+    def y(self) -> int:
+        return self.__y
+
     @y.setter
     def y(self, y: int):
         if not isinstance(y, int):
@@ -87,47 +103,68 @@ class Chef:
         else:
             self.__y = y
 
+    @property
+    def numero(self) -> int:
+        return self.__numero
+
     @numero.setter
     def numero(self, numero: int):
         if not isinstance(numero, int):
             raise TypeError('El formato del número debe ser entero.')
-        elif numero not in (1,2):
+        elif numero not in (1, 2):
             raise ValueError('El número debe ser el 1 o el 2.')
         else:
             self.__numero = numero
 
-    
+    @property
+    def bloqueo(self) -> int:
+        """ Fotogramas que le quedan al chef sin poder moverse ni actuar """
+        return self.__bloqueo
 
-    # Notar que no podemos poner el tipo de board como Tablero ya que eso
-    # requeriría importar Tablero y tendríamos un import circular, por lo que
-    # indicamos el tipo usando "Tablero"
-    def mover(self, direccion: str, cocina: "cocina"):
+    @bloqueo.setter
+    def bloqueo(self, bloqueo: int):
+        if not isinstance(bloqueo, int):
+            raise TypeError("El bloqueo debe ser un int")
+        elif bloqueo < 0:
+            raise ValueError("El bloqueo no puede ser negativo")
+        else:
+            self.__bloqueo = bloqueo
+
+    # Métodos
+    def actualizar(self):
+        """ Se llama en cada fotograma desde Juego.update(): si el chef
+        está bloqueado, descuenta un fotograma. A 30 FPS, 30 fotogramas
+        son 1 segundo. """
+        if self.bloqueo > 0:
+            self.bloqueo = self.bloqueo - 1
+
+    # El tipo de cocina va entre comillas ("Cocina") para no tener que
+    # importar la clase Cocina, lo que podría provocar un import circular.
+    def mover(self, direccion: str, cocina: "Cocina"):
+        """ Mueve al chef un píxel en una dirección, siempre que no choque
+        con nada. El chef solo puede pisar el suelo, así que no atraviesa
+        las encimeras ni la barra central y nunca sale de su zona.
+        param direccion: 'izquierda', 'derecha', 'arriba' o 'abajo'
+        param cocina: la cocina, para saber qué casillas son suelo
         """
-        Este es un ejemplo de cómo mover al chef. No se consideran obstáculos
-        en el tablero.
-        :param direccion: un string que puede ser 'izquierda', 'derecha',
-         'arriba' o 'abajo'
-        :param board: el Tablero, podríamos haber recibido sus tamaños
-         vertical y horizontal, pero como en el futuro, para mover,
-         necesitaremos considerar otros componentes del tablero es mejor
-         recibir el tablero completo como parámetro
-        """
-        DIRECCIONES = ("izquierda", "derecha", 'arriba', 'abajo')
-        # Comprobando el tipo y valor de los parámetros, no podemos comprobar
-        # el tipo de board ya que es un import circular
+        # Si está cortando, no puede moverse
+        if self.bloqueo > 0:
+            return                 #Si está cortando el método acaba aquí, por eso solo hay return
+
+        # Comprobamos el tipo y el valor de la dirección
         if not isinstance(direccion, str):
             raise TypeError("La dirección debe ser un string")
         elif direccion.lower() not in DIRECCIONES:
             raise ValueError("La dirección debe estar en " + str(DIRECCIONES))
-        # Convertimos la dirección a minúsculas para evitar problemas con las
+        # Pasamos la dirección a minúsculas para evitar problemas con las
         # mayúsculas
         direccion = direccion.lower()
+
+        # El chef gira hacia la dirección pulsada aunque luego no pueda
+        # avanzar (por ejemplo, si está pegado a una encimera)
         self.direccion = direccion
-        # La posición (0, 0) del chef es la esquina superior izquierda del
-        # sprite. Podemos mover al chef a la derecha si la coordenada x más a
-        # la derecha del chef es menor que el tamaño del tablero. Será la
-        # coordenada x del chef más el ancho del sprite. El ancho del sprite
-        # es el 4º elemento de la tupla imagen.
+
+        # Calculamos la posición nueva sin mover todavía al chef
         nueva_x = self.x
         nueva_y = self.y
         if direccion == "derecha":
@@ -135,18 +172,34 @@ class Chef:
         if direccion == "izquierda":
             nueva_x = self.x - 1
         if direccion == "arriba":
-            nueva_y = self.y - 1
-        if direccion == "abajo":
+            nueva_y = self.y - 1       #Se resta cuando sube porque el eje Y empieza arriba 
+        if direccion == "abajo":       #del todo de la pantalla y va aumentando según bajas 
             nueva_y = self.y + 1
 
-        if (cocina.es_suelo(nueva_x, nueva_y) and cocina.es_suelo(nueva_x + 15, nueva_y) and cocina.es_suelo(nueva_x, nueva_y + 15) and cocina.es_suelo(nueva_x + 15, nueva_y + 15)):
+        # El chef mide 16 x 16 y puede pisar hasta 4 casillas a la vez, así
+        # que comprobamos que sus 4 esquinas caen en el suelo. Sumamos 15 y
+        # no 16 porque, si el chef empieza en x, su último píxel es x + 15.
+        if (cocina.es_suelo(nueva_x, nueva_y)
+                and cocina.es_suelo(nueva_x + 15, nueva_y)
+                and cocina.es_suelo(nueva_x, nueva_y + 15)
+                and cocina.es_suelo(nueva_x + 15, nueva_y + 15)):
             self.x = nueva_x
             self.y = nueva_y
 
     def accion(self, cocina: "Cocina"):
-        """ Actúa sobre la estación que el chef tiene delante """
-        # Partimos del centro del chef y nos movemos una casilla en la dirección hacia la que mira
+        """ Tecla de acción: actúa sobre la estación que el chef tiene
+        delante. Lo que pase depende de esa estación (polimorfismo): el
+        chef solo llama a su método accion y se pasa a sí mismo, para que
+        la estación pueda mirar y cambiar el plato que lleva.
+        param cocina: la cocina, para saber qué estación hay delante
+        """
+        # Si está cortando, no puede actuar
+        if self.bloqueo > 0:
+            return
 
+        # Partimos del centro del chef (y no de su esquina, porque puede
+        # estar entre dos casillas) y avanzamos una casilla (16 píxeles)
+        # en la dirección hacia la que mira
         centro_x = self.x + 8
         centro_y = self.y + 8
         if self.direccion == "arriba":
@@ -160,4 +213,6 @@ class Chef:
 
         estacion = cocina.estacion_en(centro_x, centro_y)
         if estacion is not None:
-            estacion.accion(self)
+            estacion.accion(self)   #comprueba que hay enfrente del chef, si no hay nada 
+                                    #puede andar, sino ve cual es la estación para ver 
+                                    #como interactuar con ella

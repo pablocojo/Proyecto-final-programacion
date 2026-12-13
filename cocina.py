@@ -78,3 +78,17 @@ class Cocina:
             return self.cuadricula[fila][columna]
         else:
             return None
+
+    def actualizar(self):
+        """ Se llama en cada fotograma: actualiza todas las estaciones """
+        for fila in self.__cuadricula:
+            for estacion in fila:
+                if estacion is not None:
+                    estacion.actualizar()
+
+    def reponer_platos(self):
+        """ Al empezar un nivel, la pila de platos vuelve a estar llena """
+        for fila in self.__cuadricula:
+            for estacion in fila:
+                if isinstance(estacion, PilaPlatos):
+                    estacion.platos_restantes = MAX_PLATOS

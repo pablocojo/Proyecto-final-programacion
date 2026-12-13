@@ -316,3 +316,17 @@ SPRITE_MINI_DE_APARATO = {
     BATIDORA: SPRITE_MINI_BATIDORA,
     SARTEN: SPRITE_MINI_SARTEN,
 }
+
+# SONIDOS (número de sonido en Pyxel, del 0 al 63)
+
+SONIDO_CORTAR = 0
+SONIDO_BATIDORA = 1
+SONIDO_SARTEN = 2
+SONIDO_PREPARACION_LISTA = 3
+SONIDO_PEDIDO_SERVIDO = 4
+SONIDO_PEDIDO_PERDIDO = 5
+CANAL_EFECTOS = 3  
+
+TIEMPO_CORTAR = 2 * FPS          # fotogramas que el chef queda bloqueado al cortar    
+
+MAX_PLATOS = 8                  # platos que da la pila en cada servicio

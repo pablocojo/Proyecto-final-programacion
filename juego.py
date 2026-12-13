@@ -4,7 +4,7 @@ import pyxel
 from chef import Chef
 # Importando la clase Ingrediente
 from tablero_comandas import TableroComandas
-
+from sonidos import cargar_sonidos
 from cocina import Cocina
 import constantes
 
@@ -33,12 +33,12 @@ class Juego:
         
        
         
-        pyxel.init(self.width, self.height, title="Demo de juego Pyxel",
-                   display_scale=4)
+        pyxel.init(self.width, self.height, title=constantes.TITULO, display_scale=constantes.ESCALA_PANTALLA)
         # Cargando el archivo pyxres con las imágenes
-        pyxel.load("assets/practica_service_rush.pyxres")
-        # Ejecutando el juego, esto llamará a los métodos update y draw en
-        # cada frame, ver la API para más
+        pyxel.load(constantes.FICHERO_RECURSOS)
+        # Los sonidos se definen después de load, porque load los reemplaza
+        cargar_sonidos()
+        # Ejecutando el juego: llama a update y draw en cada fotograma
         pyxel.run(self.update, self.draw)
 
     # Propiedades y setters
@@ -88,6 +88,9 @@ class Juego:
         juego (cada frame). Aquí hay que poner todo el código que debe
         ejecutarse en cada frame. Ahora contiene la lógica para salir del
         programa si se pulsa la tecla Q y para mover a los chefs."""
+        self.chef1.actualizar()
+        self.chef2.actualizar() # Se llama en cada fotograma: descuenta el tiempo de bloqueo 
+        self.cocina.actualizar()
         # Para salir del juego
         if pyxel.btn(pyxel.KEY_Q):
             pyxel.quit()
@@ -168,7 +171,8 @@ class Juego:
         """sube nivel y se reinicia el servicio. La puntuación y los fallos los guarda el tablero, luego no cambian ni se reinician."""
         self.__nivel = self.__nivel + 1
         self.__tablero_comandas.iniciar_servicio(self.__nivel)
-        self.__estado = constantes.ESTADO_JUGANDO   
+        self.__estado = constantes.ESTADO_JUGANDO 
+        self.cocina.reponer_platos()  
     
     def __dibujar_mensaje(self, linea1: str, linea2: str, linea3: str):
         """este metodo solo piinta un recuadro con tres líneas bien colocadas para mostrar de forma adecuada los mensajes de final"""

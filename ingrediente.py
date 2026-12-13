@@ -36,21 +36,25 @@ class Ingrediente:
         if self.coccion == COCINADO:
             return SPRITE_COCINADO
         elif self.corte == TRITURADO:
-            return ...
+            return SPRITE_TRITURADO
         elif self.corte == CORTADO:
             cortados = {
                 TOMATE: SPRITE_TOMATE_CORTADO,
                 CEBOLLA: SPRITE_CEBOLLA_CORTADA,
-                # patata y chorizo (el huevo no, porque no se corta)
+                PATATA: SPRITE_PATATA_CORTADA,
+                CHORIZO: SPRITE_CHORIZO_CORTADO,
             }
             return cortados[self.nombre]
         else:
             enteros = {
                 TOMATE: SPRITE_TOMATE,
-                # los otros cuatro
+                CEBOLLA: SPRITE_CEBOLLA,
+                PATATA: SPRITE_PATATA,
+                CHORIZO: SPRITE_CHORIZO,
+                HUEVO: SPRITE_HUEVO,
             }
             return enteros[self.nombre]
-
+        
     @property
     def corte(self) -> str:
         return self.__corte
