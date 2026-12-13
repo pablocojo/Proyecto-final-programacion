@@ -8,23 +8,7 @@ from estacion import (Estacion, Pared, Cajon, PilaPlatos, Basura, Entrega,
                       Superficie, Tabla, Batidora, Sarten)
 import pyxel
 
-# Qué clase se crea para cada código del mapa
-CLASES_ESTACIONES = {
-    PARED: Pared,
-    PILA_PLATOS: PilaPlatos,
-    BASURA: Basura,
-    ENTREGA: Entrega,
-    ENCIMERA: Superficie,
-    PASO: Superficie,
-    TABLA: Tabla,
-    BATIDORA: Batidora,
-    SARTEN: Sarten,
-    CAJON_TOMATE: Cajon,
-    CAJON_PATATA: Cajon,
-    CAJON_CEBOLLA: Cajon,
-    CAJON_HUEVO: Cajon,
-    CAJON_CHORIZO: Cajon,
-}
+
 
 
 class Cocina:
