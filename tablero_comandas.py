@@ -3,12 +3,15 @@ import pyxel
 import random
 import constantes
 from pedido import Pedido
+from receta import Receta
 class TableroComandas:
     """espacio de 192 x 32 px de arriba: las comandas y el marcador."""
-    def __init__(self, nivel):
-        
+    def __init__(self, nivel: int, recetas: list):
         """Crea el tablero en el nivel indicado.
+        :param nivel: nivel del servicio (empieza en 1)
+        :param recetas: lista de objetos Receta entre los que se eligen los pedidos
         """
+        self.__recetas = recetas
         self.__lista_pedidos =[]
         # La puntuación y los fallos solo se ponen a 0 aquí dado que son iguales entre niveles
         
@@ -21,7 +24,9 @@ class TableroComandas:
     @property
     def tiempo_por_pedido(self) -> int:
         return self.__tiempo_por_pedido
-
+    @property
+    def recetas(self) -> list:
+        return self.__recetas
     @property
     def contador(self) -> int:
         return self.__contador    
@@ -42,6 +47,9 @@ class TableroComandas:
     @property
     def pedidos_pendientes(self) -> int:
         return self.__pedidos_pendientes
+    @property
+    def nivel(self) -> int:
+        return self.__nivel
     #Funciones de lógica
     def actualizar(self):
         
@@ -54,7 +62,7 @@ class TableroComandas:
         if self.__contador >0:
             self.__contador = self.__contador - 1
         if (self.__contador ==0 and self.__pedidos_pendientes> 0 and len(self.__lista_pedidos)<constantes.MAX_PEDIDOS_ESPERA):
-            receta = random.choice(constantes.RECETAS)
+            receta = random.choice(self.__recetas)
             self.anadir_pedido(receta)
             self.__pedidos_pendientes = self.__pedidos_pendientes - 1
             self.__contador = self.__tiempo_por_pedido
@@ -67,13 +75,15 @@ class TableroComandas:
             pedido.actualizar()
             if pedido.caducado:
                 self.__lista_pedidos.remove(pedido)
-                self.__restar_puntos(pedido.receta["penalizacion"])
+                self.__restar_puntos(pedido.receta.penalizacion)
                 self.__fallos = self.__fallos + 1
 
             
     def iniciar_servicio(self, nivel: int): 
         """crea un servicio nuevo. No cambia la puntuación ni los fallos.
         """
+        self.__nivel = nivel
+        
         self.__contador = constantes.RETRASO_PRIMER_PEDIDO
         self.__tiempo_restante = constantes.DURACION_SERVICIO
         self.__lista_pedidos = []
@@ -82,7 +92,7 @@ class TableroComandas:
         # // para ser entero y el contador llegue justo a valer cero
         self.__tiempo_por_pedido = ((constantes.DURACION_SERVICIO - constantes.RETRASO_PRIMER_PEDIDO)// self.__pedidos_pendientes)
     
-    def anadir_pedido(self, receta: dict):
+    def anadir_pedido(self, receta: Receta):
         """Añade pedido con la receta indicada al final de la lista de pedidos actuales.
         Lo usa actualizar() principalmente.
         """
@@ -96,8 +106,8 @@ class TableroComandas:
         return True si se completó un pedido, False si fue un fallo
         """
         for pedido in self.__lista_pedidos:
-            if pedido.receta["nombre"] == nombre_receta:
-                self.__puntuacion = self.__puntuacion + pedido.receta["puntos"]
+            if pedido.receta.nombre == nombre_receta:
+                self.__puntuacion = self.__puntuacion + pedido.receta.puntos
                 self.__lista_pedidos.remove(pedido)
                 return True     # salimos ya del bucle para no seguir recorriendo la lista, dado que si lo hicieramos podria coincidir con otro mas
         self.__fallos = self.__fallos + 1
@@ -121,7 +131,11 @@ class TableroComandas:
         # Puntuación en la fila de arriba
         pyxel.blt(x, 2, *constantes.SPRITE_ICONO_PUNTOS, constantes.COLOR_TRANSPARENTE)
         pyxel.text(x + 10, 3, str(self.__puntuacion), constantes.COLOR_TEXTO)
-        
+        pyxel.text(x + 10, 3, str(self.__puntuacion), constantes.COLOR_TEXTO)
+        # Nivel a la derecha de la puntuación, pegado al borde derecho.
+        # Cada carácter de pyxel mide 4 px de ancho
+        texto_nivel = f"Nv {self.__nivel}"
+        pyxel.text(constantes.ANCHO - 1 - len(texto_nivel) * 4, 3, texto_nivel, constantes.COLOR_TEXTO)
         # Reloj (fila de abajo): minutos y segundos como variables locales
         segundos_totales = self.__tiempo_restante // constantes.FPS
         minutos = segundos_totales // 60

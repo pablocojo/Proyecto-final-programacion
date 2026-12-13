@@ -30,20 +30,25 @@ CLASES_ESTACIONES = {
 class Cocina:
     """ La cuadrícula de la cocina: None en el suelo y una Estacion
     (de la clase que corresponda) en el resto de casillas """
-    def __init__(self):
+    def __init__(self, recetas: list, tablero: "TableroComandas"):
+        """ :param recetas: lista de objetos Receta; la necesitan los aparatos
+        :param tablero: el tablero de comandas; lo necesita la entrega """
+        self.__recetas = recetas
+        self.__tablero = tablero
         self.__cuadricula = []
 
         for fila in MAPA_COCINA:
             lista = []
-            for elemento in fila:
-                if elemento == SUELO:
-                    lista.append(None)
-                else:
-                    clase = CLASES_ESTACIONES.get(elemento, Estacion)
-                    estacion = clase(elemento)
-                    lista.append(estacion)
+            for codigo in fila:
+                lista.append(self.__crear_estacion(codigo))
             self.__cuadricula.append(lista)
 
+    @property
+    def recetas(self) -> list:
+        return self.__recetas
+    @property
+    def tablero(self) -> "TableroComandas":
+        return self.__tablero
     @property
     def cuadricula(self) -> list:
         return self.__cuadricula
@@ -78,3 +83,32 @@ class Cocina:
             return self.cuadricula[fila][columna]
         else:
             return None
+        
+    
+    def __crear_estacion(self, codigo: str):
+        """ Devuelve la estación que corresponde a un código del mapa,
+        o None si es suelo. Los aparatos necesitan además las recetas. """
+        if codigo == SUELO:
+            return None
+        elif codigo == BATIDORA:
+            return Batidora(codigo, self.__recetas)
+        elif codigo == SARTEN:
+            return Sarten(codigo, self.__recetas)
+        elif codigo == TABLA:
+            return Tabla(codigo)
+        elif codigo == ENCIMERA or codigo == PASO:
+            return Superficie(codigo)
+        elif codigo in (CAJON_TOMATE, CAJON_PATATA, CAJON_CEBOLLA,
+                        CAJON_HUEVO, CAJON_CHORIZO):
+            return Cajon(codigo)
+        elif codigo == PILA_PLATOS:
+            return PilaPlatos(codigo)
+        elif codigo == BASURA:
+            return Basura(codigo)
+        elif codigo == ENTREGA:
+            return Entrega(codigo, self.__tablero)
+        elif codigo == PARED:
+            return Pared(codigo)
+        else:
+            # Fregadero y retorno (ciclo de platos, opcional): de momento es una estación que no hace nada
+            return Estacion(codigo)    

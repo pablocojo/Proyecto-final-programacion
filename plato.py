@@ -1,7 +1,6 @@
 import pyxel
-from constantes import (SPRITE_PLATO_VACIO, SPRITE_PLATO_GAZPACHO,
-                        SPRITE_PLATO_TORTILLA, SPRITE_PLATO_HUEVOS_ROTOS,
-                        GAZPACHO, TORTILLA, HUEVOS_ROTOS, COLOR_TRANSPARENTE)
+from constantes import (SPRITE_PLATO_VACIO, SPRITE_PLATO_DE_RECETA,
+                        NOMBRES_RECETAS, COLOR_TRANSPARENTE)
 
 
 class Plato:
@@ -14,7 +13,10 @@ class Plato:
     @property
     def ingredientes(self) -> list:
         return self.__ingredientes
-
+    @property
+    def preparacion(self) -> str:
+        """ El nombre de la receta que lleva el plato, o None """
+        return self.__preparacion
     @property
     def vacio(self) -> bool:
         return len(self.__ingredientes) == 0 and self.preparacion is None
@@ -22,29 +24,36 @@ class Plato:
     def anadir(self, ingrediente):
         self.__ingredientes.append(ingrediente)
 
+    
+
     def vaciar(self) -> list:
-        """ Saca todos los ingredientes y los devuelve """
+        """quita todo lo del plato, también la preparación, y devuelve los ingredientes.
+        Quien no quiera perder la preparación tiene que comprobarlo antes. """
         sacados = self.__ingredientes
         self.__ingredientes = []
-        self.preparacion = None
+        self.__preparacion = None
         return sacados
 
     @property
     def imagen(self) -> tuple:
         """ La imagen depende de la preparación que tenga el plato """
-        sprites = {
-            GAZPACHO: SPRITE_PLATO_GAZPACHO,
-            TORTILLA: SPRITE_PLATO_TORTILLA,
-            HUEVOS_ROTOS: SPRITE_PLATO_HUEVOS_ROTOS,
-        }
-        if self.preparacion in sprites:
-            return sprites[self.preparacion]
+        if self.__preparacion is not None:
+            return SPRITE_PLATO_DE_RECETA[self.__preparacion]
         else:
             return SPRITE_PLATO_VACIO
+
+    @preparacion.setter
+    def preparacion(self, preparacion: str):
+        if preparacion is not None and preparacion not in NOMBRES_RECETAS:
+            raise ValueError("Preparación no válida: " + str(preparacion))
+        else:
+            self.__preparacion = preparacion
 
     def dibujar(self, x: int, y: int):
         """ Dibuja el plato y, si lleva ingredientes sueltos, el último encima """
         pyxel.blt(x, y, *self.imagen, COLOR_TRANSPARENTE)
-        if self.preparacion is None and len(self.__ingredientes) > 0:
-            ultimo = self.__ingredientes[-1]
-            pyxel.blt(x, y, *ultimo.imagen, COLOR_TRANSPARENTE, scale = 0.6)
+        if self.__preparacion is None:
+            for i in range(min(len(self.__ingredientes), 4)):
+                columna = i % 2
+                fila = i // 2
+                self.__ingredientes[i].dibujar_mini(x + columna * 8, y + fila * 8)

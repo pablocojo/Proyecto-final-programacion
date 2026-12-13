@@ -28,7 +28,15 @@ class Estacion:
 
     def dibujar(self, x: int, y: int):
         pyxel.blt(x, y, *self.sprite)
-
+    def dibujar_ingredientes(self, ingredientes: list, x: int, y: int):
+        """ Pinta los cuatro primeros ingredientes de la lista en pequeño,
+        en una cuadrícula de 2 x 2 dentro de la casilla (x, y). Lo usan la
+        tabla y los aparatos. Sin __ delante: si fuera privado, las clases
+        hijas no lo encontrarían (Python le cambia el nombre). """
+        for i in range(min(len(ingredientes), 4)):
+            columna = i % 2
+            fila = i // 2
+            ingredientes[i].dibujar_mini(x + columna * 8, y + fila * 8)
     def accion(self, chef: "Chef"):
         """ Lo que pasa cuando un chef pulsa la tecla de acción delante.
         Por defecto no hace nada; cada estación lo sobrescribe. """
@@ -47,9 +55,10 @@ class Cajon(Estacion):
         return constantes.INGREDIENTE_DE_CAJON[self.tipo]
 
     def accion(self, chef: "Chef"):
-        """ Si el chef lleva un plato, se le añade un ingrediente entero y crudo """
-        if chef.plato is not None:
-            chef.plato.anadir(Ingrediente(self.ingrediente))
+        """ Si el chef lleva un plato sin preparación, se le añade un
+        ingrediente entero y crudo. A un gazpacho no se le echa cebolla. """
+        if chef.plato is not None and chef.plato.preparacion is None:
+             chef.plato.anadir(Ingrediente(self.ingrediente))
 
 
 class PilaPlatos(Estacion):
@@ -67,81 +76,137 @@ class Basura(Estacion):
 
 
 class Entrega(Estacion):
-    """ Mostrador de entrega (Sprint 4) """
-    pass
+   
+    """ Mostrador de entrega. La Chef 1 deja aquí el plato terminado:
+    si coincide con un pedido se completa y, si no, es un fallo.
+    """
+    def __init__(self, tipo: str, tablero: "TableroComandas"):
+        """ :param tipo: ENTREGA
+        :param tablero: el tablero de comandas, que es quien sabe qué
+        pedidos hay y lleva la puntuación y los fallos """
+        super().__init__(tipo)
+        self.__tablero = tablero
+
+    @property
+    def tablero(self) -> "TableroComandas":
+        return self.__tablero
+
+    def accion(self, chef: "Chef"):
+        """Sin plato o con el plato vacío no pasa nada. Con un plato lleno,
+        el tablero lo compara con los pedidos (un plato con ingredientes
+        sueltos tiene preparación None, así que no coincide con ninguno
+        y cuenta como fallo). Después el plato desaparece. """
+        if chef.plato is None or chef.plato.vacio:
+            return
+        self.__tablero.entregar(chef.plato.preparacion)
+        chef.plato = None
 
 
 class Superficie(Estacion):
     """ Encimera libre o superficie de paso. Puede guardar un plato. """
     def __init__(self, tipo: str):
         super().__init__(tipo)
-        self.contenido = None          # None o un Plato
+        self.__contenido = None          # None o un Plato
+
+    @property
+    def contenido(self) -> Plato:
+        """ El plato que hay encima, o None """
+        return self.__contenido
 
     def accion(self, chef: "Chef"):
-        if chef.plato is None and self.contenido is not None:
-            # manos vacías y hay plato → cogerlo
-            chef.plato = self.contenido
-            self.contenido = None
-        elif chef.plato is not None and self.contenido is None:
-            # lleva plato y está libre → dejarlo
-            self.contenido = chef.plato
+        if chef.plato is None and self.__contenido is not None:
+            # si manos vacías y hay plato, cogerlo
+            chef.plato = self.__contenido
+            self.__contenido = None
+        elif chef.plato is not None and self.__contenido is None:
+            # si lleva plato y está libre, dejarlo
+            self.__contenido = chef.plato
             chef.plato = None
-        elif chef.plato is not None and self.contenido is not None:
-            # lleva plato y hay otro → echar lo suyo en el de la superficie
-            for ingrediente in chef.plato.vaciar():
-                self.contenido.anadir(ingrediente)
+        elif chef.plato is not None and self.__contenido is not None:
+            # si lleva plato y hay otro,  verter el suyo en el de la superficie
+            self.__verter(chef.plato, self.__contenido)
+
+    def __verter(self, origen: Plato, destino: Plato):
+        """ Vacía el plato origen (el del chef) en destino (el de la superficie).
+        Reglas:
+        -un plato vacío no vierte nada (el enunciado dice «lleno»);
+        -si destino ya tiene una preparación, no pasa nada;
+        -una preparación solo pasa a un plato vacío;
+        -los ingredientes sueltos se añaden a los que ya haya. """
+        if origen.vacio or destino.preparacion is not None:
+            return
+        if origen.preparacion is not None:
+            if destino.vacio:
+                destino.preparacion = origen.preparacion
+                origen.vaciar()
+        else:
+            for ingrediente in origen.vaciar():
+                destino.anadir(ingrediente)
 
     def dibujar(self, x: int, y: int):
         super().dibujar(x, y)          # dibuja la encimera o el paso
-        if self.contenido is not None:
-            self.contenido.dibujar(x, y)
+        if self.__contenido is not None:
+            self.__contenido.dibujar(x, y)
 
 
 class Tabla(Estacion):
     """ Tabla de cortar. Guarda ingredientes y corta los que se pueden cortar. """
     def __init__(self, tipo: str):
         super().__init__(tipo)
-        self.contenido = []            # lista de ingredientes
+        self.__contenido = []            # lista de ingredientes
+
+    @property
+    def contenido(self) -> list:
+        """ Los ingredientes que hay en la tabla """
+        return self.__contenido
 
     def accion(self, chef: "Chef"):
         if chef.plato is None:
             return
-        if not chef.plato.vacio and len(self.contenido) == 0:
-            # dejar los ingredientes y cortar los que se puedan
+        if (not chef.plato.vacio and chef.plato.preparacion is None and len(self.__contenido) == 0):
+            # dejar los ingredientes y cortar los que se puedan.
+            # La regla de qué se puede cortar vive en Ingrediente.cortar()
             for ingrediente in chef.plato.vaciar():
-                if ingrediente.nombre in constantes.INGREDIENTES_A_CORTAR:
-                    ingrediente.corte = constantes.CORTADO
-                self.contenido.append(ingrediente)
-        elif chef.plato.vacio and len(self.contenido) > 0:
+                ingrediente.cortar()
+                self.__contenido.append(ingrediente)
+        elif chef.plato.vacio and len(self.__contenido) > 0:
             # recoger lo cortado con el plato vacío
-            for ingrediente in self.contenido:
+            for ingrediente in self.__contenido:
                 chef.plato.anadir(ingrediente)
-            self.contenido = []
+            self.__contenido = []
 
     def dibujar(self, x: int, y: int):
         super().dibujar(x, y)
-        if len(self.contenido) > 0:
-            ultimo = self.contenido[-1]
-            pyxel.blt(x, y, *ultimo.imagen, constantes.COLOR_TRANSPARENTE)
+        self.dibujar_ingredientes(self.__contenido, x, y)
 
 class Aparato(Estacion):
     """ Batidora o sartén. Convierte un conjunto de ingredientes en una
     preparación si forman una receta de este aparato. Si no, los procesa
     igualmente (cada aparato a su manera) y ya no sirven para ninguna receta. """
-    def __init__(self, tipo: str):
+    def __init__(self, tipo: str, recetas: list):
+        """ :param tipo: BATIDORA o SARTEN
+        :param recetas: lista de objetos Receta del juego """
         super().__init__(tipo)
-        self.contenido = []          # ingredientes que no formaron receta
-        self.preparacion = None      # nombre de la receta, si se formó
-
+        self.__recetas = recetas
+        self.__contenido = []          # ingredientes que no formaron receta
+        self.__preparacion = None      # nombre de la receta, si se formó
+    
+    @property
+    def contenido(self) -> list:
+        """ Los ingredientes procesados que hay dentro """
+        return self.__contenido
+    
+    @property
+    def preparacion(self) -> str:
+        """ La receta que hay dentro, o None """
+        return self.__preparacion
     def buscar_receta(self, ingredientes: list):
         """ Devuelve el nombre de la receta de este aparato que coincide
-        exactamente con los ingredientes, o None si no hay ninguna """
-        # Lista de parejas (nombre, corte), ordenada para que no importe el orden
-        del_plato = sorted([(i.nombre, i.corte) for i in ingredientes])
-        for receta in constantes.RECETAS:
-            if (receta["aparato"] == self.tipo
-                    and sorted(receta["ingredientes"]) == del_plato):
-                return receta["nombre"]
+        exactamente con los ingredientes, o None si no hay ninguna.
+        La comprobación la hace la propia receta (Receta.coincide) """
+        for receta in self.__recetas:
+            if receta.coincide(ingredientes, self.tipo):
+                return receta.nombre
         return None
 
     def procesar(self, ingredientes: list):
@@ -151,40 +216,36 @@ class Aparato(Estacion):
     def accion(self, chef: "Chef"):
         if chef.plato is None:
             return
-        vacio_aparato = len(self.contenido) == 0 and self.preparacion is None
+        vacio_aparato = len(self.__contenido) == 0 and self.__preparacion is None
 
         if not chef.plato.vacio and chef.plato.preparacion is None and vacio_aparato:
-            # plato con ingredientes → meterlos en el aparato
+            # si plato con ingredientes, meterlos en el aparato
             ingredientes = chef.plato.vaciar()
             receta = self.buscar_receta(ingredientes)
             if receta is not None:
-                self.preparacion = receta
+                self.__preparacion = receta
             else:
                 self.procesar(ingredientes)
-                self.contenido = ingredientes
+                self.__contenido = ingredientes
 
         elif chef.plato.vacio and not vacio_aparato:
-            # plato vacío → sacar lo que haya dentro
-            if self.preparacion is not None:
-                chef.plato.preparacion = self.preparacion
-                self.preparacion = None
+            # si plato vacío, sacar lo que haya dentro
+            if self.__preparacion is not None:
+                chef.plato.preparacion = self.__preparacion
+                self.__preparacion = None
             else:
-                for ingrediente in self.contenido:
+                for ingrediente in self.__contenido:
                     chef.plato.anadir(ingrediente)
-                self.contenido = []
+                self.__contenido = []
 
     def dibujar(self, x: int, y: int):
         super().dibujar(x, y)
-        if self.preparacion is not None:
-            sprites = {
-                constantes.GAZPACHO: constantes.SPRITE_PLATO_GAZPACHO,
-                constantes.TORTILLA: constantes.SPRITE_PLATO_TORTILLA,
-                constantes.HUEVOS_ROTOS: constantes.SPRITE_PLATO_HUEVOS_ROTOS,
-            }
-            pyxel.blt(x, y, *sprites[self.preparacion], constantes.COLOR_TRANSPARENTE, scale = 0.6)
-        elif len(self.contenido) > 0:
-            pyxel.blt(x, y, *self.contenido[-1].imagen, constantes.COLOR_TRANSPARENTE, scale = 0.6)
-
+        if self.__preparacion is not None:
+            sprite = constantes.SPRITE_PLATO_DE_RECETA[self.__preparacion]
+            pyxel.blt(x, y, *sprite, constantes.COLOR_TRANSPARENTE, scale = 0.6)
+        else:
+            self.dibujar_ingredientes(self.__contenido, x, y)
+    
 
 class Batidora(Aparato):
     """ Si no es una receta, tritura los ingredientes """
@@ -198,3 +259,4 @@ class Sarten(Aparato):
     def procesar(self, ingredientes: list):
         for ingrediente in ingredientes:
             ingrediente.coccion = constantes.COCINADO
+        

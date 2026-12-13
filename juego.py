@@ -6,7 +6,9 @@ from chef import Chef
 from tablero_comandas import TableroComandas
 
 from cocina import Cocina
+from receta import Receta
 import constantes
+
 
 
 class Juego:
@@ -20,15 +22,19 @@ class Juego:
         self.width = width
         self.height = height
         # El tablero contendrá dos Chefs
-        self.chef1 = Chef(constantes.X_CHEF1_INICIAL, constantes.Y_CHEF1_INICIAL, 1)
-        self.chef2 = Chef(constantes.X_CHEF2_INICIAL,constantes.Y_CHEF2_INICIAL,2)
+
         self.__nivel=1
         # En este init también necesitamos inicializar pyxel
         # Esta instrucción se usa para inicializar pyxel, ver la API para más
         # parámetros
         
-        self.__cocina=Cocina()
-        self.__tablero_comandas=TableroComandas(self.__nivel)
+        #Las recetas se crean una sola vez y las compartirán tablero y cocina
+        self.__recetas = []
+        for datos in constantes.RECETAS:
+            self.__recetas.append(Receta(datos))
+        self.__tablero_comandas = TableroComandas(self.__nivel, self.__recetas)
+        ### La cocina y los chefs se crean aquí y otra vez en cada nivel
+        self.__preparar_cocina()
         self.__estado = constantes.ESTADO_JUGANDO
         
        
@@ -45,6 +51,17 @@ class Juego:
     @property
     def nivel(self)->int:
         return self.__nivel
+    
+    @property
+    def chef1(self) -> Chef:
+        return self.__chef1
+
+    @property
+    def chef2(self) -> Chef:
+        return self.__chef2
+    @property
+    def recetas(self) -> list:
+        return self.__recetas
     @property
     def tablero_comandas(self) -> TableroComandas:
         return self.__tablero_comandas
@@ -168,7 +185,15 @@ class Juego:
         """sube nivel y se reinicia el servicio. La puntuación y los fallos los guarda el tablero, luego no cambian ni se reinician."""
         self.__nivel = self.__nivel + 1
         self.__tablero_comandas.iniciar_servicio(self.__nivel)
-        self.__estado = constantes.ESTADO_JUGANDO   
+        self.__preparar_cocina()
+        self.__estado = constantes.ESTADO_JUGANDO 
+        
+    def __preparar_cocina(self):
+        """cocina limpia y chefs en su sitio, con las manos vacías y desde cero. Se usa al
+        empezar y en cada nivel. Las recetas y el tablero no cambian: la entrega de la cocina nueva apunta al mismo tablero. """
+        self.__cocina = Cocina(self.__recetas, self.__tablero_comandas)
+        self.__chef1 = Chef(constantes.X_CHEF1_INICIAL, constantes.Y_CHEF1_INICIAL, 1)
+        self.__chef2 = Chef(constantes.X_CHEF2_INICIAL, constantes.Y_CHEF2_INICIAL, 2)    
     
     def __dibujar_mensaje(self, linea1: str, linea2: str, linea3: str):
         """este metodo solo piinta un recuadro con tres líneas bien colocadas para mostrar de forma adecuada los mensajes de final"""

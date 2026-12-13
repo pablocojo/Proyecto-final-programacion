@@ -3,8 +3,9 @@ Autor: Angel Garcia Olaya. PLG. UC3M
 Desde: 2026-10-21
 Versión: 1.2
 """
-from constantes import DIRECCIONES,SPRITE_CHEF1, SPRITE_CHEF1_ARRIBA, SPRITE_CHEF1_IZQUIERDA, SPRITE_CHEF1_DERECHA, SPRITE_CHEF2, SPRITE_CHEF2_ARRIBA, SPRITE_CHEF2_IZQUIERDA, SPRITE_CHEF2_DERECHA
+from constantes import DIRECCIONES,SPRITE_CHEF1, SPRITE_CHEF1_ARRIBA, SPRITE_CHEF1_IZQUIERDA, SPRITE_CHEF1_DERECHA, SPRITE_CHEF2, SPRITE_CHEF2_ARRIBA, SPRITE_CHEF2_IZQUIERDA, SPRITE_CHEF2_DERECHA,VELOCIDAD_CHEF 
 from plato import Plato
+
 
 class Chef:
     """ Una versión de la clase Chef para el proyecto final.
@@ -22,7 +23,7 @@ class Chef:
         self.numero = numero
         self.direccion = 'abajo'
         # Al principio no tiene plato y no está actuando
-        self.plato = None
+        self.__plato = None
 
     @property
     def imagen(self) -> tuple:
@@ -41,6 +42,10 @@ class Chef:
                 "derecha": SPRITE_CHEF2_DERECHA              
             }
         return sprites[self.direccion]
+    @property
+    def plato(self) -> Plato:
+        """ El plato que lleva el chef, o None si tiene las manos vacías """
+        return self.__plato
 
     @property
     def direccion(self) -> str:
@@ -68,7 +73,13 @@ class Chef:
         return self.__numero
 
     
-
+    
+    @plato.setter
+    def plato(self, plato: Plato):
+        if plato is not None and not isinstance(plato, Plato):
+            raise TypeError("El chef solo puede llevar un Plato o nada (None)")
+        else:
+            self.__plato = plato
     @x.setter
     def x(self, x: int):
         if not isinstance(x, int):
@@ -131,13 +142,13 @@ class Chef:
         nueva_x = self.x
         nueva_y = self.y
         if direccion == "derecha":
-            nueva_x = self.x + 1
+            nueva_x = self.x + VELOCIDAD_CHEF
         if direccion == "izquierda":
-            nueva_x = self.x - 1
+            nueva_x = self.x - VELOCIDAD_CHEF
         if direccion == "arriba":
-            nueva_y = self.y - 1
+            nueva_y = self.y - VELOCIDAD_CHEF
         if direccion == "abajo":
-            nueva_y = self.y + 1
+            nueva_y = self.y + VELOCIDAD_CHEF
 
         if (cocina.es_suelo(nueva_x, nueva_y) and cocina.es_suelo(nueva_x + 15, nueva_y) and cocina.es_suelo(nueva_x, nueva_y + 15) and cocina.es_suelo(nueva_x + 15, nueva_y + 15)):
             self.x = nueva_x

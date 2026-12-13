@@ -1,14 +1,20 @@
 from constantes import RECETAS,RECETA_GAZPACHO,RECETA_TORTILLA,RECETA_HUEVOS_ROTOS
 import constantes
 import pyxel
+from receta import Receta
 class Pedido: 
     def __init__(self,receta:dict):
-        
+        """Crea el pedido con el tiempo límite de su receta.
+        :param receta: un objeto Receta
+        """
+        if not isinstance(receta, Receta):
+            raise TypeError("El pedido necesita un objeto Receta")
+       
         self.__receta= receta
-        self.__tiempo_restante=receta["tiempo_limite"]
+        self.__tiempo_restante=receta.tiempo_limite
    
     @property
-    def receta(self)->dict:
+    def receta(self)->Receta:
         return self.__receta   
     @property
     def tiempo_restante(self) -> int:
@@ -26,14 +32,7 @@ class Pedido:
             raise ValueError("tiempo restante no puede ser negativo")
         else:
             self.__tiempo_restante = tiempo
-    @receta.setter    
-    def receta(self,receta):
-        for rec in RECETAS:
-            if receta == rec["nombre"] or receta == rec:
-                self.__receta = rec               
-            else:
-                raise ValueError(f"Receta desconocida: {receta}")
-            
+   
     def actualizar(self):
         """Resta un fotograma a la cuenta atrás sin bajar de 0."""
         if self.__tiempo_restante > 0:
@@ -50,7 +49,7 @@ class Pedido:
         
         ##Ingredientes: un dibujito de 8x8 por ingrediente
         x_icono = x + 2
-        for ingrediente in self.__receta["ingredientes"]:
+        for ingrediente in self.__receta.ingredientes:
             sprite_mini = constantes.SPRITE_MINI_DE_INGREDIENTE_Y_CORTE[ingrediente]
             pyxel.blt(x_icono, 3, *sprite_mini, constantes.COLOR_TRANSPARENTE)
             x_icono = x_icono + 9          # 8 px del icono + 1 de separación
@@ -58,10 +57,9 @@ class Pedido:
         ## Al salir del bucle, x_icono está justo detrás del último ingrediente Y vale igual con 2 que con 3, flecha y luego aparato
         pyxel.blt(x_icono, 3, *constantes.SPRITE_MINI_FLECHA,constantes.COLOR_TRANSPARENTE)
         x_icono = x_icono + 9
-        sprite_aparato = constantes.SPRITE_MINI_DE_APARATO[self.__receta["aparato"]]
+        sprite_aparato = constantes.SPRITE_MINI_DE_APARATO[self.__receta.aparato]
         pyxel.blt(x_icono, 3, *sprite_aparato, constantes.COLOR_TRANSPARENTE)
-        sprite_plato = constantes.SPRITE_PLATO_DE_RECETA[self.__receta["nombre"]]
-        pyxel.blt(x + 2, 13, *sprite_plato, constantes.COLOR_TRANSPARENTE)
+        pyxel.blt(x + 2, 13, *self.__receta.sprite, constantes.COLOR_TRANSPARENTE)
         #Tiempo restante
         segundos_totales = self.__tiempo_restante // constantes.FPS
         minutos = segundos_totales // 60

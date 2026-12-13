@@ -1,11 +1,10 @@
-from constantes import (INGREDIENTES, ENTERO, CRUDO, ESTADO_CORTE, ESTADO_COCCION,
-                        CORTADO, TRITURADO, COCINADO,
-                        TOMATE, CEBOLLA, PATATA, CHORIZO, HUEVO,
+import pyxel
+from constantes import (INGREDIENTES, INGREDIENTES_A_CORTAR,
+                        ENTERO, CORTADO, CRUDO, ESTADO_CORTE, ESTADO_COCCION,
+                        TRITURADO, COCINADO,
                         SPRITE_COCINADO, SPRITE_TRITURADO,
-                        SPRITE_TOMATE_CORTADO, SPRITE_CEBOLLA_CORTADA,
-                        SPRITE_PATATA_CORTADA, SPRITE_CHORIZO_CORTADO,
-                        SPRITE_TOMATE, SPRITE_CEBOLLA, SPRITE_PATATA,
-                        SPRITE_CHORIZO, SPRITE_HUEVO)
+                        SPRITE_DE_INGREDIENTE_Y_CORTE,
+                        SPRITE_MINI_DE_INGREDIENTE_Y_CORTE, COLOR_TRANSPARENTE)
 class Ingrediente:
     """ Esta clase contiene un ingrediente. Tiene un nombre y una
     imagen. La imagen es un atributo de solo lectura que depende del nombre.
@@ -35,21 +34,11 @@ class Ingrediente:
         """ La imagen depende del nombre y del estado del ingrediente """
         if self.coccion == COCINADO:
             return SPRITE_COCINADO
-        elif self.corte == TRITURADO:
-            return ...
-        elif self.corte == CORTADO:
-            cortados = {
-                TOMATE: SPRITE_TOMATE_CORTADO,
-                CEBOLLA: SPRITE_CEBOLLA_CORTADA,
-                # patata y chorizo (el huevo no, porque no se corta)
-            }
-            return cortados[self.nombre]
+        elif self.corte==TRITURADO:
+            return SPRITE_TRITURADO
         else:
-            enteros = {
-                TOMATE: SPRITE_TOMATE,
-                # los otros cuatro
-            }
-            return enteros[self.nombre]
+            #Crudo, y entero o cortado depende de la pareja (nombre, corte)
+            return SPRITE_DE_INGREDIENTE_Y_CORTE[(self.nombre, self.corte)]
 
     @property
     def corte(self) -> str:
@@ -78,4 +67,22 @@ class Ingrediente:
         else:
             self.__coccion = coccion.lower()
 
-    
+
+    def dibujar_mini(self, x: int, y: int):
+        """ Dibuja el ingrediente en pequeño 8x8 con su esquina superior
+        izquierda en (x, y). Crudo y entero o cortado: usa su mini.
+        Triturado o cocinado: no tienen mini, así que se pinta su sprite de
+        16 x 16 a la mitad. pyxel escala desde el centro del sprite (pintado
+        en (x, y) saldría en (x + 4, y + 4)), por eso se resta 4. """
+        if self.coccion == CRUDO and self.corte != TRITURADO:
+            sprite = SPRITE_MINI_DE_INGREDIENTE_Y_CORTE[(self.nombre, self.corte)]
+            pyxel.blt(x, y, *sprite, COLOR_TRANSPARENTE)
+        else:
+            pyxel.blt(x - 4, y - 4, *self.imagen, COLOR_TRANSPARENTE, scale=0.5)
+    def cortar(self):
+        """corta el ingrediente solo si se puede: tiene que ser de los que
+        se cortan, estar entero y estar crudo. Si no, no hace nada: el huevo,
+        lo triturado y lo cocinado se quedan como están. """
+        if (self.nombre in INGREDIENTES_A_CORTAR and self.corte == ENTERO
+                and self.coccion == CRUDO):
+            self.corte = CORTADO
