@@ -97,14 +97,17 @@ HUEVO = "huevo"
 INGREDIENTES = (TOMATE, CEBOLLA, PATATA, CHORIZO, HUEVO)
 INGREDIENTES_A_CORTAR = (TOMATE, CEBOLLA, PATATA, CHORIZO)
 
+
 # Estados de corte
 ENTERO = "entero"
 CORTADO = "cortado"
 TRITURADO = "triturado"
+ESTADO_CORTE = (ENTERO, CORTADO, TRITURADO)
 
 # Estados de cocción
 CRUDO = "crudo"
 COCINADO = "cocinado"
+ESTADO_COCCION = (CRUDO, COCINADO)
 
 # Qué ingrediente da cada cajón (código de cajón -> ingrediente)
 INGREDIENTE_DE_CAJON = {

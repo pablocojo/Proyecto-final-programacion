@@ -1,5 +1,11 @@
-from constantes import (INGREDIENTES, ENTERO, CRUDO, ESTADO_CORTE, ESTADO_COCCION,CORTADO, TRITURADO, COCINADO,TOMATE, CEBOLLA, PATATA, CHORIZO, HUEVO_SPRITE_COCINADO, SPRITE_TRITURADO, SPRITE_TOMATE_CORTADO, SPRITE_CEBOLLA_CORTADA, SPRITE_COCINADO, SPRITE_TOMATE)
-
+from constantes import (INGREDIENTES, ENTERO, CRUDO, ESTADO_CORTE, ESTADO_COCCION,
+                        CORTADO, TRITURADO, COCINADO,
+                        TOMATE, CEBOLLA, PATATA, CHORIZO, HUEVO,
+                        SPRITE_COCINADO, SPRITE_TRITURADO,
+                        SPRITE_TOMATE_CORTADO, SPRITE_CEBOLLA_CORTADA,
+                        SPRITE_PATATA_CORTADA, SPRITE_CHORIZO_CORTADO,
+                        SPRITE_TOMATE, SPRITE_CEBOLLA, SPRITE_PATATA,
+                        SPRITE_CHORIZO, SPRITE_HUEVO)
 class Ingrediente:
     """ Esta clase contiene un ingrediente. Tiene un nombre y una
     imagen. La imagen es un atributo de solo lectura que depende del nombre.

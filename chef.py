@@ -4,6 +4,7 @@ Desde: 2026-10-21
 Versión: 1.2
 """
 from constantes import DIRECCIONES,SPRITE_CHEF1, SPRITE_CHEF1_ARRIBA, SPRITE_CHEF1_IZQUIERDA, SPRITE_CHEF1_DERECHA, SPRITE_CHEF2, SPRITE_CHEF2_ARRIBA, SPRITE_CHEF2_IZQUIERDA, SPRITE_CHEF2_DERECHA
+from plato import Plato
 
 class Chef:
     """ Una versión de la clase Chef para el proyecto final.
@@ -21,7 +22,7 @@ class Chef:
         self.numero = numero
         self.direccion = 'abajo'
         # Al principio no tiene plato y no está actuando
-        self.tiene_plato = False
+        self.plato = None
 
     @property
     def imagen(self) -> tuple:
@@ -66,9 +67,7 @@ class Chef:
     def numero(self) -> int:
         return self.__numero
 
-    @property
-    def tiene_plato(self) -> bool:
-        return self.__tiene_plato
+    
 
     @x.setter
     def x(self, x: int):
@@ -97,12 +96,7 @@ class Chef:
         else:
             self.__numero = numero
 
-    @tiene_plato.setter
-    def tiene_plato(self, dish: bool):
-        if not isinstance(dish, bool):
-            raise TypeError("El atributo tiene_plato debe ser bool")
-        else:
-            self.__tiene_plato = dish
+    
 
     # Notar que no podemos poner el tipo de board como Tablero ya que eso
     # requeriría importar Tablero y tendríamos un import circular, por lo que
@@ -148,3 +142,22 @@ class Chef:
         if (cocina.es_suelo(nueva_x, nueva_y) and cocina.es_suelo(nueva_x + 15, nueva_y) and cocina.es_suelo(nueva_x, nueva_y + 15) and cocina.es_suelo(nueva_x + 15, nueva_y + 15)):
             self.x = nueva_x
             self.y = nueva_y
+
+    def accion(self, cocina: "Cocina"):
+        """ Actúa sobre la estación que el chef tiene delante """
+        # Partimos del centro del chef y nos movemos una casilla en la dirección hacia la que mira
+
+        centro_x = self.x + 8
+        centro_y = self.y + 8
+        if self.direccion == "arriba":
+            centro_y = centro_y - 16
+        elif self.direccion == "abajo":
+            centro_y = centro_y + 16
+        elif self.direccion == "izquierda":
+            centro_x = centro_x - 16
+        else:
+            centro_x = centro_x + 16
+
+        estacion = cocina.estacion_en(centro_x, centro_y)
+        if estacion is not None:
+            estacion.accion(self)

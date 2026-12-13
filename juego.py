@@ -120,6 +120,11 @@ class Juego:
             self.chef1.mover('abajo', self.cocina)
 
         self.__tablero_comandas.actualizar()
+        # Tecla de acción (solo una vez por pulsación)
+        if pyxel.btnp(pyxel.KEY_LSHIFT):
+            self.chef1.accion(self.cocina)
+        if pyxel.btnp(pyxel.KEY_RSHIFT):
+            self.chef2.accion(self.cocina)
         
         
         #final de la partida o de un servicio
@@ -145,7 +150,11 @@ class Juego:
         # El * se usa para desempaquetar la tupla del sprite
         pyxel.blt(self.chef1.x, self.chef1.y, *self.chef1.imagen, constantes.COLOR_TRANSPARENTE)
         pyxel.blt(self.chef2.x, self.chef2.y, *self.chef2.imagen, constantes.COLOR_TRANSPARENTE)
+        if self.chef1.plato is not None:
+            self.chef1.plato.dibujar(self.chef1.x, self.chef1.y - 8)
 
+        if self.chef2.plato is not None:
+            self.chef2.plato.dibujar(self.chef2.x, self.chef2.y - 8)
         
         ###los mensajes de final, que se verán en la parte de arriba de la cocina
         if self.__estado == constantes.ESTADO_GAME_OVER:
@@ -153,7 +162,7 @@ class Juego:
         
         elif self.__estado == constantes.ESTADO_FIN_SERVICIO:
             self.__dibujar_mensaje(f"Fin del nivel {self.__nivel}",f"Puntos: {self.tablero_comandas.puntuacion}", "ESPACIO: siguiente")
-    
+
     
     def __siguiente_nivel(self):
         """sube nivel y se reinicia el servicio. La puntuación y los fallos los guarda el tablero, luego no cambian ni se reinician."""
@@ -170,4 +179,6 @@ class Juego:
             # Cada carácter de pyxel mide 4 px de ancho
             x = (self.width - len(lineas[line]) * 4) // 2
             pyxel.text(x, 86 + line * 9, lineas[line], constantes.COLOR_TEXTO)   
+
+            
         
