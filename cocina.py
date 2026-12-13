@@ -38,6 +38,8 @@ class Cocina:
         return self.__cuadricula
 
     def dibujar(self):
+        """ Dibuja la cocina casilla a casilla: el suelo donde hay None y, en
+        el resto, la estación que corresponda. Empieza debajo del tablero. """
         posicion_fila = 0
         for fila in self.__cuadricula:
             posicion_columna = 0
@@ -52,6 +54,10 @@ class Cocina:
             posicion_fila = posicion_fila + 1
 
     def es_suelo(self, x: int, y: int) -> bool:
+        """ True si el píxel (x, y) cae en una casilla de suelo. Fuera de la
+        cocina devuelve False, así el chef no puede salirse.
+        :param x: coordenada x del píxel
+        :param y: coordenada y del píxel """
         columna = x // TAMANO_CASILLA
         fila = (y - ALTO_TABLERO_COMANDAS) // TAMANO_CASILLA
         if 0 <= fila < NUM_FILAS and 0 <= columna < NUM_COLUMNAS:

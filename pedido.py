@@ -1,9 +1,11 @@
-from constantes import RECETAS,RECETA_GAZPACHO,RECETA_TORTILLA,RECETA_HUEVOS_ROTOS
 import constantes
 import pyxel
 from receta import Receta
-class Pedido: 
-    def __init__(self,receta:dict):
+class Pedido:
+    """ Un pedido de un cliente: una receta y el tiempo que le queda
+    (en fotogramas) antes de caducar. Se dibuja como una comanda en el
+    tablero de comandas. """
+    def __init__(self, receta: Receta):
         """Crea el pedido con el tiempo límite de su receta.
         :param receta: un objeto Receta
         """

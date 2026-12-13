@@ -11,6 +11,8 @@ class Ingrediente:
     La imagen depende del nombre y del estado:
     troceado, cocinado, etc. """
     def __init__(self, nombre: str):
+        """ Crea un ingrediente entero y crudo.
+        :param nombre: uno de INGREDIENTES (tomate, patata, cebolla...) """
         self.nombre = nombre
         self.corte = ENTERO
         self.coccion = CRUDO

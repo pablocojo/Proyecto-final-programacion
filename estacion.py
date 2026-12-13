@@ -1,6 +1,5 @@
 """
 Proyecto final Service Rush - Programación UC3M
-Autores: (poned aquí vuestros nombres)
 
 Estaciones de la cocina: todas las casillas que no son suelo.
 
@@ -114,8 +113,9 @@ class PilaPlatos(Estacion):
     #     return self.__platos_restantes
 
     def accion(self, chef: "Chef"):
-        # da un plato si el chef tiene las manos vacías
-        # (versión limitada: if chef.plato is None and self.__platos_restantes > 0:)
+        """ Da un plato vacío al chef si tiene las manos vacías. Los platos
+        son ilimitados (la versión limitada está comentada). """
+        # versión limitada: if chef.plato is None and self.__platos_restantes > 0:
         if chef.plato is None:
             chef.plato = Plato()
             # self.__platos_restantes = self.__platos_restantes - 1
@@ -175,6 +175,7 @@ class Superficie(Estacion):
     de una zona a otra. """
 
     def __init__(self, tipo: str):
+        """ :param tipo: ENCIMERA o PASO. Empieza sin plato encima. """
         super().__init__(tipo)
         self.__contenido = None          # None o un Plato
 
@@ -184,6 +185,8 @@ class Superficie(Estacion):
         return self.__contenido
 
     def accion(self, chef: "Chef"):
+        """ Con las manos vacías, coge el plato que haya. Con un plato, lo deja
+        si la superficie está libre o lo vierte en el que ya hay. """
         if chef.plato is None and self.__contenido is not None:
             # si manos vacías y hay plato, cogerlo
             chef.plato = self.__contenido
@@ -214,6 +217,7 @@ class Superficie(Estacion):
                 destino.anadir(ingrediente)
 
     def dibujar(self, x: int, y: int):
+        """ Dibuja la superficie y, si hay un plato, el plato encima. """
         super().dibujar(x, y)          # dibuja la encimera o el paso
         if self.__contenido is not None:
             self.__contenido.dibujar(x, y)
@@ -225,6 +229,7 @@ class Tabla(Estacion):
     el chef queda bloqueado y no puede moverse ni actuar. """
 
     def __init__(self, tipo: str):
+        """ :param tipo: TABLA. Empieza sin ingredientes y sin cortar. """
         super().__init__(tipo)
         self.__contenido = []            # lista de ingredientes
         self.__tiempo_restante = 0       # fotogramas que faltan para cortar
@@ -240,6 +245,10 @@ class Tabla(Estacion):
         return self.__tiempo_restante
 
     def accion(self, chef: "Chef"):
+        """ Con ingredientes sueltos y la tabla libre, los deja en la tabla y,
+        si alguno se puede cortar, empieza a cortar (el chef queda bloqueado
+        TIEMPO_CORTAR fotogramas). Con el plato vacío recoge lo que haya.
+        Mientras corta no se puede hacer nada. """
         if chef.plato is None or self.__tiempo_restante > 0:
             return
         if (not chef.plato.vacio and chef.plato.preparacion is None

@@ -1,11 +1,11 @@
 """
-Autor: Profesores de programación. PLG. UC3M
-Desde: 2026-11-03
-Versión: 1.0
+Proyecto final Service Rush - Programación UC3M
 
-Este es el archivo principal del proyecto. Creará un objeto Tablero, que en
-su init inicializará el juego y lo ejecutará.
+Archivo principal del proyecto. Crea el objeto Juego, que en su __init__
+inicializa pyxel y ejecuta el juego.
 """
+import constantes
 from juego import Juego
-# Crear el objeto tablero también inicializará pyxel
-board = Juego(192, 176)
+
+# Crear el objeto Juego también inicializa pyxel y arranca el juego
+juego = Juego(constantes.ANCHO, constantes.ALTO)

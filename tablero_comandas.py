@@ -1,4 +1,3 @@
-from constantes import RECETAS,DURACION_SERVICIO,RETRASO_PRIMER_PEDIDO
 import pyxel
 import random
 import constantes
@@ -13,11 +12,16 @@ class TableroComandas:
         """
         self.__recetas = recetas
         self.__lista_pedidos =[]
-        # La puntuación y los fallos solo se ponen a 0 aquí dado que son iguales entre niveles
-        
+        # La puntuación y los fallos solo se ponen a 0 aquí, porque se mantienen entre niveles
         self.__puntuacion = 0
         self.__fallos = 0
-        # Todo lo demás se reinicia en cada nivel
+        # Lo demás se reinicia en cada nivel: aquí se declara con 0 y el valor
+        # de verdad lo pone iniciar_servicio(), que se llama justo debajo
+        self.__nivel = 0
+        self.__contador = 0
+        self.__tiempo_restante = 0
+        self.__pedidos_pendientes = 0
+        self.__tiempo_por_pedido = 0
         self.iniciar_servicio(nivel)
 
     ##Estas son las propiedades
@@ -132,7 +136,7 @@ class TableroComandas:
         # Puntuación en la fila de arriba
         pyxel.blt(x, 2, *constantes.SPRITE_ICONO_PUNTOS, constantes.COLOR_TRANSPARENTE)
         pyxel.text(x + 10, 3, str(self.__puntuacion), constantes.COLOR_TEXTO)
-        pyxel.text(x + 10, 3, str(self.__puntuacion), constantes.COLOR_TEXTO)
+        
         # Nivel a la derecha de la puntuación, pegado al borde derecho.
         # Cada carácter de pyxel mide 4 px de ancho
         texto_nivel = f"Nv {self.__nivel}"

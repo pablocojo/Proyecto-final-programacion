@@ -7,6 +7,7 @@ class Plato:
     """ Un plato. Puede estar vacío, llevar ingredientes sueltos
     o una preparación terminada (gazpacho, tortilla, huevos rotos). """
     def __init__(self):
+        """ Crea un plato vacío: sin ingredientes ni preparación. """
         self.__ingredientes = []
         self.preparacion = None      # None o el nombre de una receta
 
@@ -22,6 +23,8 @@ class Plato:
         return len(self.__ingredientes) == 0 and self.preparacion is None
 
     def anadir(self, ingrediente):
+        """ Añade un ingrediente a los que lleva el plato.
+        :param ingrediente: un objeto Ingrediente """
         self.__ingredientes.append(ingrediente)
 
     
@@ -50,7 +53,7 @@ class Plato:
             self.__preparacion = preparacion
 
     def dibujar(self, x: int, y: int):
-        """ Dibuja el plato y, si lleva ingredientes sueltos, el último encima """
+        """ Dibuja el plato y, si lleva ingredientes sueltos, hasta cuatro en pequeño encima """
         pyxel.blt(x, y, *self.imagen, COLOR_TRANSPARENTE)
         if self.__preparacion is None:
             for i in range(min(len(self.__ingredientes), 4)):

@@ -1,6 +1,5 @@
 """
 Proyecto final Service Rush - Programación UC3M
-Autores: (poned aquí vuestros nombres)
 
 Clase Chef: cada uno de los dos cocineros del juego.
 """
@@ -151,7 +150,7 @@ class Chef:
     # El tipo de cocina va entre comillas ("Cocina") para no tener que
     # importar la clase Cocina, lo que podría provocar un import circular.
     def mover(self, direccion: str, cocina: "Cocina"):
-        """ Mueve al chef un píxel en una dirección, siempre que no choque
+        """ Mueve al chef VELOCIDAD_CHEF píxeles en una dirección, siempre que no choque
         con nada. El chef solo puede pisar el suelo, así que no atraviesa
         las encimeras ni la barra central y nunca sale de su zona.
         param direccion: 'izquierda', 'derecha', 'arriba' o 'abajo'
